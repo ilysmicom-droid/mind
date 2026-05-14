@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { PlatformPressable } from "@react-navigation/elements";
 import type { BottomTabBarButtonProps } from "@react-navigation/bottom-tabs";
 import { Animated, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "../theme/colors";
+import { gradients } from "../theme/tokens";
 
 export function TabBarButton(props: BottomTabBarButtonProps) {
   const focused = props.accessibilityState?.selected === true;
@@ -19,12 +21,17 @@ export function TabBarButton(props: BottomTabBarButtonProps) {
 
   const contentScale = focusProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 1.04],
+    outputRange: [1, 1.08],
   });
 
   return (
-    <PlatformPressable {...props} style={[props.style, styles.press]}>
+    <PlatformPressable
+      {...props}
+      style={[props.style, styles.press]}
+      android_ripple={{ color: "transparent" }}
+    >
       <View style={styles.inner}>
+        {/* 金色指示器 */}
         <View style={styles.indicatorTrack}>
           <Animated.View
             pointerEvents="none"
@@ -36,19 +43,24 @@ export function TabBarButton(props: BottomTabBarButtonProps) {
                   {
                     scaleX: focusProgress.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [0.25, 1],
+                      outputRange: [0.3, 1],
                     }),
                   },
                   {
                     translateY: focusProgress.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [3, 0],
+                      outputRange: [4, 0],
                     }),
                   },
                 ],
               },
             ]}
-          />
+          >
+            <LinearGradient
+              colors={[...gradients.gold]}
+              style={styles.indicatorGradient}
+            />
+          </Animated.View>
         </View>
         <Animated.View style={[styles.contentWrap, { transform: [{ scale: contentScale }] }]}>
           {props.children}
@@ -64,20 +76,24 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 2,
+    paddingTop: 4,
   },
   indicatorTrack: {
-    height: 8,
-    width: 28,
+    height: 10,
+    width: 32,
     marginBottom: 2,
     alignItems: "center",
     justifyContent: "flex-end",
   },
   indicator: {
-    width: 28,
-    height: 3,
+    width: 32,
+    height: 4,
     borderRadius: 2,
-    backgroundColor: colors.primary,
+    overflow: "hidden",
+  },
+  indicatorGradient: {
+    flex: 1,
+    borderRadius: 2,
   },
   contentWrap: {
     alignItems: "center",

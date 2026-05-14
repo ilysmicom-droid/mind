@@ -1,642 +1,2072 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
-  Animated,
-  Modal,
-  Easing,
+  ScrollView,
   Dimensions,
+  FlatList,
+  Vibration,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Circle } from "react-native-svg";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withRepeat,
+  withSequence,
+  withTiming,
+  interpolate,
+  Extrapolation,
+  Easing,
+  runOnJS,
+} from "react-native-reanimated";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import {
   ChevronLeft,
   Play,
   Pause,
-  CheckCircle,
-  AlertCircle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  Music2,
+  ListMusic,
+  X,
+  Clock,
+  Heart,
+  Flame,
+  Sparkles,
+  Wind,
+  Moon,
+  Sun,
+  Waves,
+  CloudRain,
+  Bird,
+  Coffee,
+  Crown,
+  Video,
 } from "lucide-react-native";
 import type { MainTabParamList } from "../navigation/types";
 import { colors } from "../theme/colors";
 import { gradients, radii, spacing } from "../theme/tokens";
+import { useSession } from "../context/SessionContext";
+import { storage } from "../utils/storage";
+import { useLocale } from "../i18n/LocaleContext";
+import type { AppLocale } from "../i18n/strings";
+import { challengeStrings } from "../i18n/strings";
 
-const phases = [
-  { label: "Phase 1", range: "Day 1–7", active: false },
-  { label: "Phase 2", range: "Day 8–14", active: true },
-  { label: "Phase 3", range: "Day 15–21", active: false },
-  { label: "Phase 4", range: "Day 22–30", active: false },
-];
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-export default function ChallengeScreen() {
-  const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(32);
-  const [showComplete, setShowComplete] = useState(false);
+const TRACK_META = [
+  {
+    id: "1",
+    duration: "15:00",
+    icon: Sun,
+    gradient: ["#FF9A56", "#FF6B95"] as const,
+    audioUrl: "https://example.com/audio/morning.mp3",
+  },
+  {
+    id: "2",
+    duration: "20:00",
+    icon: Waves,
+    gradient: ["#4FACFE", "#00F2FE"] as const,
+    audioUrl: "https://example.com/audio/ocean.mp3",
+  },
+  {
+    id: "3",
+    duration: "18:00",
+    icon: Bird,
+    gradient: ["#43E97B", "#38F9D7"] as const,
+    audioUrl: "https://example.com/audio/forest.mp3",
+  },
+  {
+    id: "4",
+    duration: "25:00",
+    icon: CloudRain,
+    gradient: ["#667EEA", "#764BA2"] as const,
+    audioUrl: "https://example.com/audio/rain.mp3",
+  },
+  {
+    id: "5",
+    duration: "30:00",
+    icon: Moon,
+    gradient: ["#1A1A2E", "#16213E"] as const,
+    audioUrl: "https://example.com/audio/sleep.mp3",
+  },
+  {
+    id: "6",
+    duration: "12:00",
+    icon: Wind,
+    gradient: ["#A8EDEA", "#FED6E3"] as const,
+    audioUrl: "https://example.com/audio/breathing.mp3",
+  },
+] as const;
 
-  const ringOuter = useMemo(() => new Animated.Value(1), []);
-  const ringInner = useMemo(() => new Animated.Value(1), []);
-  const playScale = useMemo(() => new Animated.Value(1), []);
-  const shimmerX = useMemo(() => new Animated.Value(0), []);
-  const modalOpacity = useMemo(() => new Animated.Value(0), []);
-  const modalScale = useMemo(() => new Animated.Value(0.92), []);
-  const modalTranslate = useMemo(() => new Animated.Value(12), []);
+type BuiltTrack = (typeof TRACK_META)[number] & { title: string; subtitle: string };
 
-  useEffect(() => {
-    if (!playing) {
-      ringOuter.setValue(1);
-      ringInner.setValue(1);
-      return;
-    }
-    const loop = (anim: Animated.Value, delay: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(delay),
-          Animated.timing(anim, {
-            toValue: 1.06,
-            duration: 1250,
-            useNativeDriver: true,
-          }),
-          Animated.timing(anim, {
-            toValue: 1,
-            duration: 1250,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-    const a = loop(ringOuter, 0);
-    const b = loop(ringInner, 300);
-    a.start();
-    b.start();
-    return () => {
-      a.stop();
-      b.stop();
-    };
-  }, [playing, ringOuter, ringInner]);
+function buildTracks(locale: AppLocale): BuiltTrack[] {
+  const labels = challengeStrings[locale].tracks;
+  return TRACK_META.map((row, i) => ({
+    ...row,
+    title: labels[i].title,
+    subtitle: labels[i].subtitle,
+  }));
+}
 
-  useEffect(() => {
-    if (!playing) {
-      shimmerX.stopAnimation();
-      shimmerX.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerX, {
-          toValue: 1,
-          duration: 2200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmerX, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [playing, shimmerX]);
+function missedDaysLabel(currentDay: number, ch: (typeof challengeStrings)[AppLocale]): string {
+  let n = currentDay - 15;
+  if (currentDay === 20) n = 1;
+  else if (currentDay === 25) n = 5;
+  else if (currentDay === 29) n = 9;
+  const tpl = n === 1 ? ch.dayUnit : ch.dayUnitPlural;
+  return tpl.replace("{n}", String(n));
+}
 
-  useEffect(() => {
-    if (showComplete) {
-      modalOpacity.setValue(0);
-      modalScale.setValue(0.92);
-      modalTranslate.setValue(12);
-      Animated.parallel([
-        Animated.timing(modalOpacity, {
-          toValue: 1,
-          duration: 240,
-          useNativeDriver: true,
-        }),
-        Animated.spring(modalScale, {
-          toValue: 1,
-          friction: 7,
-          tension: 80,
-          useNativeDriver: true,
-        }),
-        Animated.spring(modalTranslate, {
-          toValue: 0,
-          friction: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      modalOpacity.setValue(0);
-      modalScale.setValue(0.92);
-      modalTranslate.setValue(12);
-    }
-  }, [showComplete, modalOpacity, modalScale, modalTranslate]);
-
-  const togglePlay = () => {
-    setPlaying((prev) => !prev);
-  };
-
-  const barTrackWidth = Math.min(Dimensions.get("window").width - 40, 400);
-  const shimmerTranslate = shimmerX.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-64, barTrackWidth + 32],
-  });
+// 发光粒子组件
+const ParticleEffect = ({ count = 20 }: { count?: number }) => {
+  const particles = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        id: i,
+        size: Math.random() * 4 + 2,
+        startX: Math.random() * SCREEN_WIDTH,
+        startY: Math.random() * 300,
+        duration: Math.random() * 3000 + 2000,
+        delay: Math.random() * 2000,
+      })),
+    [count]
+  );
 
   return (
-    <View style={styles.root}>
-      <View style={styles.topStrip}>
-        <LinearGradient colors={[...gradients.heroStrip]} style={StyleSheet.absoluteFill} />
-      </View>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {particles.map((p) => (
+        <AnimatedParticle key={p.id} {...p} />
+      ))}
+    </View>
+  );
+};
 
-      <View style={styles.header}>
-        <Pressable
-          style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.85 }]}
-          onPress={() => navigation.navigate("Home")}
-        >
-          <ChevronLeft color={colors.foreground} size={22} />
-        </Pressable>
-        <View style={styles.headerMid}>
-          <Text style={styles.headerSub}>DAY 13 · PHASE 2</Text>
-          <Text style={styles.headerTitle}>Body Scan Reset</Text>
-        </View>
-        <View style={styles.iconBtn}>
-          <Text style={styles.dayBadge}>13</Text>
-        </View>
-      </View>
+const AnimatedParticle = ({
+  size,
+  startX,
+  startY,
+  duration,
+  delay,
+}: {
+  id: number;
+  size: number;
+  startX: number;
+  startY: number;
+  duration: number;
+  delay: number;
+}) => {
+  const translateY = useSharedValue(0);
+  const opacity = useSharedValue(0);
 
-      <View style={styles.center}>
-        <View style={styles.orbWrap}>
-          <Svg width={220} height={220} style={StyleSheet.absoluteFill}>
-            <Circle
-              cx={110}
-              cy={110}
-              r={102}
-              stroke={colors.border}
-              strokeWidth={1}
-              strokeDasharray="6 10"
-              fill="none"
-            />
-          </Svg>
-          <Animated.View
-            style={[
-              styles.ring,
-              styles.ringOuter,
-              { transform: [{ scale: ringOuter }] },
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.ring,
-              styles.ringInner,
-              { transform: [{ scale: ringInner }] },
-            ]}
-          />
+  useEffect(() => {
+    const animate = () => {
+      translateY.value = withRepeat(
+        withTiming(-200, { duration, easing: Easing.out(Easing.quad) }),
+        -1,
+        false
+      );
+      opacity.value = withRepeat(
+        withSequence(
+          withTiming(0.8, { duration: duration / 2 }),
+          withTiming(0, { duration: duration / 2 })
+        ),
+        -1,
+        false
+      );
+    };
+
+    const timeout = setTimeout(animate, delay);
+    return () => clearTimeout(timeout);
+  }, [duration, delay]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.particle,
+        {
+          left: startX,
+          top: startY,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+        },
+        animatedStyle,
+      ]}
+    />
+  );
+};
+
+// 音频波形可视化组件
+const AudioWaveform = ({
+  isPlaying,
+  color = colors.gold,
+}: {
+  isPlaying: boolean;
+  color?: string;
+}) => {
+  const bars = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        baseHeight: Math.random() * 20 + 10,
+        delay: i * 50,
+      })),
+    []
+  );
+
+  return (
+    <View style={styles.waveform}>
+      {bars.map((bar) => (
+        <AnimatedBar
+          key={bar.id}
+          isPlaying={isPlaying}
+          baseHeight={bar.baseHeight}
+          delay={bar.delay}
+          color={color}
+        />
+      ))}
+    </View>
+  );
+};
+
+const AnimatedBar = ({
+  isPlaying,
+  baseHeight,
+  delay,
+  color,
+}: {
+  isPlaying: boolean;
+  baseHeight: number;
+  delay: number;
+  color: string;
+}) => {
+  const heightAnim = useSharedValue(baseHeight);
+
+  useEffect(() => {
+    if (isPlaying) {
+      const animate = () => {
+        const randomHeight = Math.random() * 30 + 10;
+        heightAnim.value = withSequence(
+          withTiming(randomHeight, {
+            duration: 200 + Math.random() * 200,
+            easing: Easing.inOut(Easing.quad),
+          }),
+          withTiming(baseHeight, {
+            duration: 200 + Math.random() * 200,
+            easing: Easing.inOut(Easing.quad),
+          })
+        );
+      };
+
+      const interval = setInterval(animate, 300 + delay);
+      return () => clearInterval(interval);
+    } else {
+      heightAnim.value = withTiming(baseHeight, { duration: 300 });
+    }
+  }, [isPlaying, delay]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: heightAnim.value,
+  }));
+
+  return <Animated.View style={[styles.waveBar, { backgroundColor: color }, animatedStyle]} />;
+};
+
+// 曲目卡片组件
+const TrackCard = ({
+  track,
+  isActive,
+  isPlaying,
+  onPress,
+  onLike,
+}: {
+  track: BuiltTrack;
+  isActive: boolean;
+  isPlaying: boolean;
+  onPress: () => void;
+  onLike: () => void;
+}) => {
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  const scale = useSharedValue(1);
+  const IconComponent = track.icon;
+  const liked = useSharedValue(0);
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.97, { damping: 15 });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 15 });
+  };
+
+  const handleLike = () => {
+    liked.value = withSequence(
+      withSpring(1.3, { damping: 10 }),
+      withSpring(1, { damping: 15 })
+    );
+    onLike();
+  };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const heartStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: liked.value }],
+  }));
+
+  return (
+    <View>
+      <Pressable
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+      >
+        <Animated.View style={animatedStyle}>
           <LinearGradient
-            colors={[...gradients.orb]}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.9, y: 1 }}
-            style={styles.orbCore}
+            colors={isActive ? [track.gradient[0], track.gradient[1], track.gradient[0]] : ["#FFFFFF", "#F8F9FA"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[
+              styles.trackCard,
+              isActive && styles.trackCardActive,
+            ]}
           >
-            <LinearGradient
-              colors={["rgba(255,255,255,0.35)", "transparent"]}
-              style={styles.orbSheen}
-            />
-            <Text style={styles.timeLbl}>TIME LEFT</Text>
-            <Text style={styles.timeBig}>7:24</Text>
-            <Text style={styles.timeSub}>of 10:00</Text>
-          </LinearGradient>
-        </View>
-
-        <View style={styles.notice}>
-          <AlertCircle color={colors.msGold} size={18} />
-          <Text style={styles.noticeText}>
-            Stillness check active — keep your phone flat and still
-          </Text>
-        </View>
-
-        <View style={styles.barSection}>
-          <View style={styles.barLabels}>
-            <Text style={styles.barMuted}>Progress</Text>
-            <Text style={styles.barPct}>{progress}%</Text>
-          </View>
-          <View style={styles.barTrack}>
-            <LinearGradient
-              colors={[...gradients.barFill]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={[styles.barFill, { width: `${progress}%` }]}
-            />
-            {playing ? (
-              <View style={styles.barShimmerClip} pointerEvents="none">
-                <Animated.View
-                  style={[
-                    styles.barShimmerMove,
-                    { transform: [{ translateX: shimmerTranslate }] },
-                  ]}
-                >
-                  <LinearGradient
-                    colors={[...gradients.shimmer]}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.barShimmerGrad}
-                  />
-                </Animated.View>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={styles.controls}>
-          <Pressable
-            style={({ pressed }) => [styles.smallCtrl, pressed && { opacity: 0.88, transform: [{ scale: 0.96 }] }]}
-            onPress={() => setProgress((p) => Math.max(0, p - 10))}
-          >
-            <Text style={styles.smallCtrlTxt}>-10s</Text>
-          </Pressable>
-          <Pressable
-            onPress={togglePlay}
-            onPressIn={() => {
-              Animated.spring(playScale, {
-                toValue: 0.94,
-                friction: 5,
-                useNativeDriver: true,
-              }).start();
-            }}
-            onPressOut={() => {
-              Animated.spring(playScale, {
-                toValue: 1,
-                friction: 4,
-                useNativeDriver: true,
-              }).start();
-            }}
-          >
-            <Animated.View style={[styles.playShadow, { transform: [{ scale: playScale }] }]}>
-              <LinearGradient
-                colors={[...gradients.primary]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.playMain}
+            <View style={styles.trackIconWrap}>
+              <View
+                style={[
+                  styles.trackIconBg,
+                  { backgroundColor: track.gradient[0] + "30" },
+                ]}
               >
-                {playing ? (
-                  <Pause color="#fff" size={36} />
-                ) : (
-                  <View style={{ marginLeft: 4 }}>
-                    <Play color="#fff" size={36} />
-                  </View>
-                )}
-              </LinearGradient>
-            </Animated.View>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.smallCtrl, pressed && { opacity: 0.88, transform: [{ scale: 0.96 }] }]}
-            onPress={() => setProgress((p) => Math.min(100, p + 10))}
-          >
-            <Text style={styles.smallCtrlTxt}>+10s</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.completeBtnWrap}>
-          <Pressable
-            style={({ pressed }) => [styles.completeBtn, pressed && { opacity: 0.95 }]}
-            onPress={() => setShowComplete(true)}
-          >
-            <LinearGradient colors={[...gradients.gold]} style={styles.completeInner}>
-              <CheckCircle color="#fff" size={20} />
-              <Text style={styles.completeTxt}>Mark Day Complete ✓</Text>
-            </LinearGradient>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.phaseStrip}>
-        <View style={styles.phaseGlass}>
-          {phases.map((ph, i) => (
-            <View key={i} style={styles.phaseCellWrap}>
-              {ph.active ? (
-                <View style={styles.phaseCellActive}>
-                  <Text style={styles.phaseLblActive}>{ph.label}</Text>
-                  <Text style={styles.phaseRangeOn}>{ph.range}</Text>
-                </View>
-              ) : (
-                <View style={styles.phaseCellIdle}>
-                  <Text style={styles.phaseLblIdle}>{ph.label}</Text>
-                  <Text style={styles.phaseRangeOff}>{ph.range}</Text>
+                <IconComponent
+                  size={24}
+                  color={isActive ? "#FFFFFF" : track.gradient[0]}
+                />
+              </View>
+              {isActive && isPlaying && (
+                <View style={styles.playingIndicator}>
+                  <AudioWaveform isPlaying={isPlaying} color="#FFFFFF" />
                 </View>
               )}
             </View>
-          ))}
+
+            <View style={styles.trackInfo}>
+              <Text
+                style={[
+                  styles.trackTitle,
+                  isActive && styles.trackTitleActive,
+                ]}
+              >
+                {track.title}
+              </Text>
+              <Text
+                style={[
+                  styles.trackSubtitle,
+                  isActive && styles.trackSubtitleActive,
+                ]}
+              >
+                {track.subtitle}
+              </Text>
+            </View>
+
+            <View style={styles.trackMeta}>
+              <View style={styles.trackDuration}>
+                <Clock size={12} color={isActive ? "rgba(255,255,255,0.8)" : colors.mutedForeground} />
+                <Text
+                  style={[
+                    styles.durationText,
+                    isActive && styles.durationTextActive,
+                  ]}
+                >
+                  {track.duration}
+                </Text>
+              </View>
+
+              <Pressable onPress={handleLike} hitSlop={12}>
+                <Animated.View style={heartStyle}>
+                  <Heart
+                    size={18}
+                    color={isActive ? "#FFFFFF" : colors.mutedForeground}
+                    fill={isActive ? "#FFFFFF" : "transparent"}
+                  />
+                </Animated.View>
+              </Pressable>
+            </View>
+
+            {isActive && (
+              <View style={styles.activeBadge}>
+                <Text style={styles.activeBadgeText}>
+                  {isPlaying ? ch.playing : ch.paused}
+                </Text>
+              </View>
+            )}
+          </LinearGradient>
+        </Animated.View>
+      </Pressable>
+    </View>
+  );
+};
+
+// 主播放控件组件
+const MainPlayer = ({
+  isPlaying,
+  currentTrack,
+  progress,
+  onPlayPause,
+  onSkipBack,
+  onSkipForward,
+  onShowPlaylist,
+}: {
+  isPlaying: boolean;
+  currentTrack: BuiltTrack;
+  progress: number;
+  onPlayPause: () => void;
+  onSkipBack: () => void;
+  onSkipForward: () => void;
+  onShowPlaylist: () => void;
+}) => {
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  const playButtonScale = useSharedValue(1);
+  const IconComponent = currentTrack.icon;
+
+  const handlePressIn = () => {
+    playButtonScale.value = withSpring(0.9, { damping: 15 });
+  };
+
+  const handlePressOut = () => {
+    playButtonScale.value = withSpring(1, { damping: 15 });
+  };
+
+  const playButtonStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: playButtonScale.value }],
+  }));
+
+  return (
+    <View style={styles.mainPlayer}>
+      {/* 当前曲目信息 */}
+      <View style={styles.nowPlaying}>
+        <View
+          style={[
+            styles.nowPlayingIcon,
+            { backgroundColor: currentTrack.gradient[0] },
+          ]}
+        >
+          <IconComponent size={28} color="#FFFFFF" />
+        </View>
+        <View style={styles.nowPlayingInfo}>
+          <Text style={styles.nowPlayingLabel}>{ch.nowPlaying}</Text>
+          <Text style={styles.nowPlayingTitle}>{currentTrack.title}</Text>
         </View>
       </View>
 
-      <Modal visible={showComplete} transparent animationType="none" onRequestClose={() => setShowComplete(false)}>
-        <Animated.View style={[styles.modalBg, { opacity: modalOpacity }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowComplete(false)} />
-          <Animated.View
+      {/* 进度条 */}
+      <View style={styles.progressSection}>
+        <View style={styles.progressTrack}>
+          <LinearGradient
+            colors={[currentTrack.gradient[0], currentTrack.gradient[1]]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={[styles.progressFill, { width: `${progress}%` }]}
+          />
+          <View
             style={[
-              styles.modalCard,
+              styles.progressThumb,
               {
-                opacity: modalOpacity,
-                transform: [{ scale: modalScale }, { translateY: modalTranslate }],
+                left: `${progress}%`,
+                backgroundColor: currentTrack.gradient[0],
               },
             ]}
-          >
-            <View style={styles.modalIcon}>
-              <CheckCircle color={colors.msGold} size={36} />
-            </View>
-            <Text style={styles.modalTitle}>Day 13 Done!</Text>
-            <Text style={styles.modalBody}>
-              You&apos;re 57% of the way to your $15 reward. Keep the streak alive!
-            </Text>
-            <View style={styles.modalBanner}>
-              <Text style={styles.modalBannerTxt}>17 days left to win $15.00</Text>
-            </View>
-            <View style={styles.modalActions}>
-              <Pressable
-                style={styles.modalBtnViolet}
-                onPress={() => {
-                  setShowComplete(false);
-                  navigation.navigate("Progress");
-                }}
-              >
-                <LinearGradient colors={[...gradients.primary]} style={styles.modalBtnFill}>
-                  <Text style={styles.modalBtnTxt}>View Progress</Text>
-                </LinearGradient>
-              </Pressable>
-              <Pressable
-                style={styles.modalBtnGhost}
-                onPress={() => {
-                  setShowComplete(false);
-                  navigation.navigate("Home");
-                }}
-              >
-                <Text style={styles.modalBtnGhostTxt}>Go Home</Text>
-              </Pressable>
-            </View>
+          />
+        </View>
+        <View style={styles.progressTime}>
+          <Text style={styles.progressTimeText}>
+            {Math.floor(progress * 0.15)}:{(Math.floor(progress * 9) % 60)
+              .toString()
+              .padStart(2, "0")}
+          </Text>
+          <Text style={styles.progressTimeText}>{currentTrack.duration}</Text>
+        </View>
+      </View>
+
+      {/* 控制按钮 */}
+      <View style={styles.controls}>
+        <Pressable
+          style={styles.controlBtn}
+          onPress={onShowPlaylist}
+          hitSlop={12}
+        >
+          <ListMusic size={24} color={colors.foreground} />
+        </Pressable>
+
+        <Pressable
+          style={styles.controlBtn}
+          onPress={onSkipBack}
+          hitSlop={12}
+        >
+          <SkipBack size={28} color={colors.foreground} />
+        </Pressable>
+
+        <Pressable
+          onPress={onPlayPause}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+        >
+          <Animated.View style={playButtonStyle}>
+            <LinearGradient
+              colors={[currentTrack.gradient[0], currentTrack.gradient[1]]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.playButton}
+            >
+              {isPlaying ? (
+                <Pause size={32} color="#FFFFFF" />
+              ) : (
+                <View style={{ marginLeft: 3 }}>
+                  <Play size={32} color="#FFFFFF" />
+                </View>
+              )}
+            </LinearGradient>
           </Animated.View>
+        </Pressable>
+
+        <Pressable
+          style={styles.controlBtn}
+          onPress={onSkipForward}
+          hitSlop={12}
+        >
+          <SkipForward size={28} color={colors.foreground} />
+        </Pressable>
+
+        <Pressable
+          style={styles.controlBtn}
+          onPress={() => {}}
+          hitSlop={12}
+        >
+          <Volume2 size={24} color={colors.foreground} />
+        </Pressable>
+      </View>
+    </View>
+  );
+};
+
+// 广告弹窗组件
+const AdModal = ({
+  visible,
+  adsWatched,
+  isVIP,
+  onWatchAd,
+  onSubscribeVIP,
+  onClose,
+}: {
+  visible: boolean;
+  adsWatched: number;
+  isVIP: boolean;
+  onWatchAd: () => void;
+  onSubscribeVIP: () => void;
+  onClose: () => void;
+}) => {
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  if (!visible) return null;
+
+  return (
+    <View style={styles.adOverlay}>
+      <Pressable style={styles.adBackdrop} onPress={onClose} />
+      <View style={styles.adCard}>
+        <Pressable style={styles.adCloseButton} onPress={onClose}>
+          <X size={20} color={colors.mutedForeground} />
+        </Pressable>
+
+        <View style={styles.adIcon}>
+          <Video size={40} color="#FFFFFF" />
+        </View>
+
+        <Text style={styles.adTitle}>{ch.adTitle}</Text>
+        <Text style={styles.adMessage}>{ch.adBody}</Text>
+
+        {/* 广告进度 */}
+        <View style={styles.adProgress}>
+          <Text style={styles.adProgressText}>{ch.adProgress.replace("{n}", String(adsWatched))}</Text>
+          <View style={styles.adProgressBar}>
+            <LinearGradient
+              colors={[colors.primary, colors.primaryLight]}
+              style={[styles.adProgressFill, { width: `${(adsWatched / 3) * 100}%` }]}
+            />
+          </View>
+        </View>
+
+        {/* 观看广告按钮 */}
+        <Pressable style={styles.adButton} onPress={onWatchAd}>
+          <LinearGradient
+            colors={[colors.primary, colors.primaryLight]}
+            style={styles.adButtonGradient}
+          >
+            <Video size={20} color="#FFFFFF" />
+            <Text style={styles.adButtonText}>
+              {adsWatched >= 3 ? ch.adDone : ch.adWatch}
+            </Text>
+          </LinearGradient>
+        </Pressable>
+
+        {/* 分隔线 */}
+        <View style={styles.adDivider}>
+          <View style={styles.adDividerLine} />
+          <Text style={styles.adDividerText}>{ch.or}</Text>
+          <View style={styles.adDividerLine} />
+        </View>
+
+        {/* VIP按钮 */}
+        <Pressable style={styles.vipButton} onPress={onSubscribeVIP}>
+          <Crown size={20} color={colors.gold} />
+          <Text style={styles.vipButtonText}>{ch.vipCta}</Text>
+          <View style={styles.vipPriceTag}>
+            <Text style={styles.vipPriceText}>$4.99</Text>
+          </View>
+        </Pressable>
+
+        <Text style={styles.vipBenefitText}>{ch.vipNote}</Text>
+      </View>
+    </View>
+  );
+};
+
+// 补签卡弹窗组件
+const MissDayModal = ({
+  visible,
+  currentDay,
+  missDayPrice,
+  onBuyCard,
+  onClose,
+}: {
+  visible: boolean;
+  currentDay: number;
+  missDayPrice: number;
+  onBuyCard: () => void;
+  onClose: () => void;
+}) => {
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  if (!visible) return null;
+
+  const missed = missedDaysLabel(currentDay, ch);
+
+  return (
+    <View style={styles.missDayOverlay}>
+      <Pressable style={styles.missDayBackdrop} onPress={onClose} />
+      <View style={styles.missDayCard}>
+        <Pressable style={styles.missDayCloseButton} onPress={onClose}>
+          <X size={20} color={colors.mutedForeground} />
+        </Pressable>
+
+        <View style={styles.missDayIcon}>
+          <Clock size={40} color="#FFFFFF" />
+        </View>
+
+        <Text style={styles.missDayTitle}>{ch.missTitle}</Text>
+        <Text style={styles.missDayMessage}>
+          {ch.missBody.replace("{days}", missed)}
+        </Text>
+
+        <View style={styles.missDayInfo}>
+          <Text style={styles.missDayInfoText}>{ch.missHint}</Text>
+        </View>
+
+        {/* 购买补签卡按钮 */}
+        <Pressable style={styles.missDayButton} onPress={onBuyCard}>
+          <LinearGradient
+            colors={[colors.primary, colors.primaryLight]}
+            style={styles.missDayButtonGradient}
+          >
+            <Text style={styles.missDayButtonText}>{ch.missBuy}</Text>
+            <View style={styles.missDayPriceTag}>
+              <Text style={styles.missDayPriceText}>${missDayPrice.toFixed(2)}</Text>
+            </View>
+          </LinearGradient>
+        </Pressable>
+
+        <Text style={styles.missDayBenefitText}>{ch.missFooter}</Text>
+      </View>
+    </View>
+  );
+};
+
+// 播放列表弹窗
+const PlaylistModal = ({
+  visible,
+  tracks,
+  currentTrackId,
+  isPlaying,
+  onSelectTrack,
+  onClose,
+}: {
+  visible: boolean;
+  tracks: BuiltTrack[];
+  currentTrackId: string;
+  isPlaying: boolean;
+  onSelectTrack: (trackId: string) => void;
+  onClose: () => void;
+}) => {
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  if (!visible) return null;
+
+  return (
+    <View style={styles.playlistOverlay}>
+      <Pressable style={styles.playlistBackdrop} onPress={onClose} />
+      <View style={styles.playlistContainer}>
+        <View style={styles.playlistHeader}>
+          <View style={styles.playlistHandle} />
+          <View style={styles.playlistTitleRow}>
+            <Music2 size={24} color={colors.gold} />
+            <Text style={styles.playlistTitle}>{ch.playlistTitle}</Text>
+          </View>
+          <Pressable onPress={onClose} hitSlop={12}>
+            <X size={24} color={colors.foreground} />
+          </Pressable>
+        </View>
+
+        <FlatList
+          data={tracks}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TrackCard
+              track={item}
+              isActive={item.id === currentTrackId}
+              isPlaying={isPlaying}
+              onPress={() => onSelectTrack(item.id)}
+              onLike={() => Vibration.vibrate(10)}
+            />
+          )}
+          contentContainerStyle={styles.playlistContent}
+          showsVerticalScrollIndicator={false}
+        />
+      </View>
+    </View>
+  );
+};
+
+export default function ChallengeScreen() {
+  const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
+  const { locale } = useLocale();
+  const ch = challengeStrings[locale];
+  const tracks = useMemo(() => buildTracks(locale), [locale]);
+  const { isVIP, setVIP, challengeProgress, setChallengeProgress } = useSession();
+  const currentDay = challengeProgress.currentDay;
+  const lastCheckInDay = challengeProgress.lastCheckInDay;
+
+  // 状态管理
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showPlaylist, setShowPlaylist] = useState(false);
+  const [showStats, setShowStats] = useState(true);
+  const [currentTrackId, setCurrentTrackId] = useState("1");
+  const [progress, setProgress] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+  const [likedTracks, setLikedTracks] = useState<Set<string>>(new Set());
+  const [showAdModal, setShowAdModal] = useState(false);
+  const [adsWatched, setAdsWatched] = useState(0);
+  const [pendingComplete, setPendingComplete] = useState(false);
+  const [showMissDayModal, setShowMissDayModal] = useState(false); // 补签弹窗
+  const [missDayPrice, setMissDayPrice] = useState(0.99); // 补签卡价格
+  const completionHandled = useRef(false);
+
+  // 动画值
+  const headerOpacity = useSharedValue(1);
+  const contentTranslateY = useSharedValue(0);
+  const breatheScale = useSharedValue(1);
+  const breatheOpacity = useSharedValue(0.6);
+  const cardRotation = useSharedValue(0);
+  const streakPulse = useSharedValue(1);
+
+  // 获取当前曲目
+  const currentTrack = useMemo(
+    () => tracks.find((t) => t.id === currentTrackId) || tracks[0],
+    [tracks, currentTrackId]
+  );
+
+  // 模拟播放进度
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isPlaying) {
+      interval = setInterval(() => {
+        setProgress((p) => {
+          // 检查是否漏打卡（当前天数与上次打卡天数差距大于1，且未购买补签卡）
+          const missedDays = currentDay - lastCheckInDay;
+          if (p >= 95 && !pendingComplete) {
+            // 检查漏打卡情况
+            if (missedDays > 1) {
+              // 显示补签卡弹窗
+              setPendingComplete(true);
+              setIsPlaying(false);
+              // 根据漏打卡天数设置价格
+              if (currentDay >= 29) {
+                setMissDayPrice(2.99);
+              } else if (currentDay >= 25) {
+                setMissDayPrice(1.99);
+              } else {
+                setMissDayPrice(0.99);
+              }
+              setShowMissDayModal(true);
+              return p;
+            }
+            // 天数大于15才需要看广告
+            if (currentDay > 15 && !isVIP) {
+              setPendingComplete(true);
+              setIsPlaying(false);
+              setShowAdModal(true);
+            }
+            return p;
+          }
+          if (p >= 100) {
+            setIsPlaying(false);
+            setIsComplete(true);
+            setPendingComplete(false);
+            Vibration.vibrate([0, 200, 100, 200]);
+            return 100;
+          }
+          return p + 0.5;
+        });
+      }, 500);
+    }
+    return () => clearInterval(interval);
+  }, [isPlaying, pendingComplete, isVIP, currentDay, lastCheckInDay]);
+
+  // 冥想完成：推进挑战天数、同步 Stats 打卡
+  useEffect(() => {
+    if (!isComplete) {
+      completionHandled.current = false;
+      return;
+    }
+    if (completionHandled.current) return;
+    completionHandled.current = true;
+
+    void (async () => {
+      const p = await storage.getChallengeProgress();
+      const nextLast = p.currentDay;
+      const nextCurrent = Math.min(30, p.currentDay + 1);
+      await setChallengeProgress({ currentDay: nextCurrent, lastCheckInDay: nextLast });
+      const d = new Date();
+      const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      await storage.addCheckin(todayStr);
+    })();
+  }, [isComplete, setChallengeProgress]);
+
+  // 呼吸动画
+  useEffect(() => {
+    const animate = () => {
+      breatheScale.value = withRepeat(
+        withSequence(
+          withTiming(1.15, { duration: 4000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        false
+      );
+      breatheOpacity.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.ease) }),
+          withTiming(0.4, { duration: 4000, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        false
+      );
+    };
+
+    if (isPlaying) {
+      animate();
+    } else {
+      breatheScale.value = withTiming(1, { duration: 300 });
+      breatheOpacity.value = withTiming(0.6, { duration: 300 });
+    }
+  }, [isPlaying]);
+
+  // 连续天数脉冲动画
+  useEffect(() => {
+    streakPulse.value = withRepeat(
+      withSequence(
+        withTiming(1.1, { duration: 1000, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+  }, []);
+
+  // 动画样式
+  const breatheStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: breatheScale.value }],
+    opacity: breatheOpacity.value,
+  }));
+
+  const streakStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: streakPulse.value }],
+  }));
+
+  // 事件处理
+  const handlePlayPause = useCallback(() => {
+    setIsPlaying((p) => !p);
+    setShowStats(true);
+  }, []);
+
+  const handleSelectTrack = useCallback((trackId: string) => {
+    setCurrentTrackId(trackId);
+    setProgress(0);
+    setShowPlaylist(false);
+    setTimeout(() => setIsPlaying(true), 300);
+  }, []);
+
+  const handleSkipBack = useCallback(() => {
+    const currentIndex = tracks.findIndex((t) => t.id === currentTrackId);
+    const prevIndex = currentIndex > 0 ? currentIndex - 1 : tracks.length - 1;
+    setCurrentTrackId(tracks[prevIndex].id);
+    setProgress(0);
+  }, [currentTrackId, tracks]);
+
+  const handleSkipForward = useCallback(() => {
+    const currentIndex = tracks.findIndex((t) => t.id === currentTrackId);
+    const nextIndex = currentIndex < tracks.length - 1 ? currentIndex + 1 : 0;
+    setCurrentTrackId(tracks[nextIndex].id);
+    setProgress(0);
+  }, [currentTrackId, tracks]);
+
+  const handleLikeTrack = useCallback((trackId: string) => {
+    setLikedTracks((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(trackId)) {
+        newSet.delete(trackId);
+      } else {
+        newSet.add(trackId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  // 观看广告
+  const handleWatchAd = useCallback(() => {
+    if (adsWatched < 3) {
+      // 模拟观看广告（实际应调用广告SDK）
+      setTimeout(() => {
+        setAdsWatched((prev) => {
+          const newCount = prev + 1;
+          if (newCount >= 3) {
+            // 看完3个广告，完成任务
+            setShowAdModal(false);
+            setIsPlaying(true);
+          }
+          return newCount;
+        });
+      }, 2000);
+    }
+  }, [adsWatched]);
+
+  // 订阅VIP
+  const handleSubscribeVIP = useCallback(async () => {
+    await setVIP(true);
+    setShowAdModal(false);
+    setIsPlaying(true);
+  }, [setVIP]);
+
+  // 关闭广告弹窗
+  const handleCloseAdModal = useCallback(() => {
+    setShowAdModal(false);
+    setPendingComplete(false);
+    setProgress(0);
+  }, []);
+
+  // 购买补签卡
+  const handleBuyMissDayCard = useCallback(async () => {
+    await setChallengeProgress({ currentDay, lastCheckInDay: currentDay });
+    setShowMissDayModal(false);
+    setPendingComplete(false);
+    setIsPlaying(true);
+  }, [currentDay, setChallengeProgress]);
+
+  // 关闭补签弹窗（放弃打卡）
+  const handleCloseMissDayModal = useCallback(() => {
+    setShowMissDayModal(false);
+    setPendingComplete(false);
+    setProgress(0);
+  }, []);
+
+  return (
+    <View style={styles.root}>
+      {/* 背景渐变 */}
+      <LinearGradient
+        colors={[...gradients.hero]}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* 粒子效果 */}
+      <ParticleEffect count={15} />
+
+      {/* 头部 */}
+      <View style={styles.header}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.backButtonPressed,
+          ]}
+          onPress={() => navigation.navigate("Home")}
+        >
+          <ChevronLeft size={24} color="#FFFFFF" />
+        </Pressable>
+
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerDay}>{ch.headerDay.replace("{n}", String(currentDay))}</Text>
+          <Text style={styles.headerSubtitle}>{ch.headerSubtitle}</Text>
+        </View>
+
+        <Animated.View style={[styles.streakBadge, streakStyle]}>
+          <Flame size={18} color="#FFFFFF" />
+          <Text style={styles.streakText}>{currentDay}</Text>
         </Animated.View>
-      </Modal>
+      </View>
+
+      {/* 主要内容 */}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 冥想球区域 */}
+        <View style={styles.orbSection}>
+          <Animated.View style={[styles.breatheOrb, breatheStyle]}>
+            <LinearGradient
+              colors={[currentTrack.gradient[0], currentTrack.gradient[1], currentTrack.gradient[0]]}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={styles.orbGradient}
+            >
+              <View style={styles.orbInner}>
+                <Text style={styles.orbTimeLabel}>{ch.timeLeft}</Text>
+                <Text style={styles.orbTime}>
+                  {Math.floor((100 - progress) * 0.09)}:
+                  {Math.floor(((100 - progress) * 9) % 60)
+                    .toString()
+                    .padStart(2, "0")}
+                </Text>
+                <Text style={styles.orbStatus}>
+                  {isPlaying ? ch.focusing : ch.ready}
+                </Text>
+              </View>
+            </LinearGradient>
+          </Animated.View>
+
+          {/* 外圈装饰 */}
+          <View style={styles.orbRing} />
+          <View style={[styles.orbRing, styles.orbRing2]} />
+
+          {/* 波形指示器 */}
+          <View style={styles.waveIndicator}>
+            <AudioWaveform isPlaying={isPlaying} color={currentTrack.gradient[0]} />
+          </View>
+        </View>
+
+        {/* 统计卡片 */}
+        {showStats && (
+          <View style={styles.statsSection}>
+            <View style={styles.statCard}>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>15</Text>
+                <Text style={styles.statLabel}>{ch.statGoal}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>{Math.floor(progress)}%</Text>
+                <Text style={styles.statLabel}>{ch.statProgress}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>43%</Text>
+                <Text style={styles.statLabel}>{ch.statChallenge}</Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* 主播放器 */}
+        <MainPlayer
+          isPlaying={isPlaying}
+          currentTrack={currentTrack}
+          progress={progress}
+          onPlayPause={handlePlayPause}
+          onSkipBack={handleSkipBack}
+          onSkipForward={handleSkipForward}
+          onShowPlaylist={() => setShowPlaylist(true)}
+        />
+
+        {__DEV__ ? (
+        <View style={styles.debugSection}>
+          <Text style={styles.debugSectionTitle}>{ch.debugTitle}</Text>
+
+          {/* 测试广告弹窗 */}
+          <Pressable
+            style={styles.debugButton}
+            onPress={() => {
+              void setChallengeProgress({ currentDay: 16, lastCheckInDay: 15 });
+              setProgress(95);
+              setPendingComplete(true);
+              setShowAdModal(true);
+              setIsPlaying(false);
+            }}
+          >
+            <Text style={styles.debugButtonText}>{ch.debugAd}</Text>
+          </Pressable>
+
+          {/* 测试补签弹窗 - 20天 */}
+          <Pressable
+            style={styles.debugButton}
+            onPress={() => {
+              void setChallengeProgress({ currentDay: 20, lastCheckInDay: 15 });
+              setProgress(95);
+              setPendingComplete(true);
+              setShowMissDayModal(true);
+              setMissDayPrice(0.99);
+              setIsPlaying(false);
+            }}
+          >
+            <Text style={styles.debugButtonText}>{ch.debugMiss20}</Text>
+          </Pressable>
+
+          {/* 测试补签弹窗 - 25天 */}
+          <Pressable
+            style={styles.debugButton}
+            onPress={() => {
+              void setChallengeProgress({ currentDay: 25, lastCheckInDay: 15 });
+              setProgress(95);
+              setPendingComplete(true);
+              setShowMissDayModal(true);
+              setMissDayPrice(1.99);
+              setIsPlaying(false);
+            }}
+          >
+            <Text style={styles.debugButtonText}>{ch.debugMiss25}</Text>
+          </Pressable>
+
+          {/* 测试补签弹窗 - 29天 */}
+          <Pressable
+            style={styles.debugButton}
+            onPress={() => {
+              void setChallengeProgress({ currentDay: 29, lastCheckInDay: 15 });
+              setProgress(95);
+              setPendingComplete(true);
+              setShowMissDayModal(true);
+              setMissDayPrice(2.99);
+              setIsPlaying(false);
+            }}
+          >
+            <Text style={styles.debugButtonText}>{ch.debugMiss29}</Text>
+          </Pressable>
+        </View>
+        ) : null}
+
+        {/* 曲目列表预览 */}
+        <View style={styles.tracksSection}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleRow}>
+              <Sparkles size={20} color={colors.gold} />
+              <Text style={styles.sectionTitle}>{ch.recommended}</Text>
+            </View>
+            <Pressable onPress={() => setShowPlaylist(true)}>
+              <Text style={styles.seeAllText}>{ch.seeAll}</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.tracksList}>
+            {tracks.slice(0, 3).map((track) => (
+              <TrackCard
+                key={track.id}
+                track={track}
+                isActive={track.id === currentTrackId}
+                isPlaying={isPlaying && track.id === currentTrackId}
+                onPress={() => handleSelectTrack(track.id)}
+                onLike={() => handleLikeTrack(track.id)}
+              />
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* 完成弹窗 */}
+      {isComplete && (
+        <View style={styles.completeOverlay}>
+          <View style={styles.completeCard}>
+            <View style={styles.completeIcon}>
+              <Sparkles size={40} color="#FFFFFF" />
+            </View>
+            <Text style={styles.completeTitle}>{ch.completeTitle}</Text>
+            <Text style={styles.completeMessage}>
+              {ch.completeBody}
+            </Text>
+            <View style={styles.completeStats}>
+              <View style={styles.completeStat}>
+                <Text style={styles.completeStatValue}>{isVIP ? "+80" : "+20"}</Text>
+                <Text style={styles.completeStatLabel}>{ch.coins}</Text>
+              </View>
+              <View style={styles.completeStat}>
+                <Text style={styles.completeStatValue}>
+                  {challengeProgress.lastCheckInDay > 0
+                    ? (challengeProgress.lastCheckInDay === 1
+                        ? ch.dayUnit.replace("{n}", "1")
+                        : ch.dayUnitPlural.replace("{n}", String(challengeProgress.lastCheckInDay)))
+                    : "—"}
+                </Text>
+                <Text style={styles.completeStatLabel}>{ch.streak}</Text>
+              </View>
+              <View style={styles.completeStat}>
+                <Text style={styles.completeStatValue}>{isVIP ? "$299" : ch.rewardVipUnlock}</Text>
+                <Text style={styles.completeStatLabel}>{ch.reward}</Text>
+              </View>
+            </View>
+            <LinearGradient
+              colors={[...gradients.gold]}
+              style={styles.completeButton}
+            >
+              <Pressable
+                style={styles.completeButtonInner}
+                onPress={() => {
+                  setIsComplete(false);
+                  setProgress(0);
+                }}
+              >
+                <Text style={styles.completeButtonText}>{ch.continue}</Text>
+              </Pressable>
+            </LinearGradient>
+          </View>
+        </View>
+      )}
+
+      {/* 播放列表弹窗 */}
+      <PlaylistModal
+        visible={showPlaylist}
+        tracks={tracks}
+        currentTrackId={currentTrackId}
+        isPlaying={isPlaying}
+        onSelectTrack={handleSelectTrack}
+        onClose={() => setShowPlaylist(false)}
+      />
+
+      {/* 广告弹窗 */}
+      <AdModal
+        visible={showAdModal}
+        adsWatched={adsWatched}
+        isVIP={isVIP}
+        onWatchAd={handleWatchAd}
+        onSubscribeVIP={handleSubscribeVIP}
+        onClose={handleCloseAdModal}
+      />
+
+      {/* 补签卡弹窗 */}
+      <MissDayModal
+        visible={showMissDayModal}
+        currentDay={currentDay}
+        missDayPrice={missDayPrice}
+        onBuyCard={handleBuyMissDayCard}
+        onClose={handleCloseMissDayModal}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  topStrip: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 120,
-    borderBottomLeftRadius: radii.xl,
-    borderBottomRightRadius: radii.xl,
-    overflow: "hidden",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
+
+  // 头部样式
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 48,
-    marginBottom: 8,
-    zIndex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 50,
+    paddingBottom: spacing.md,
   },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.card,
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  headerMid: { alignItems: "center" },
-  headerSub: { color: colors.mutedForeground, fontSize: 10, letterSpacing: 1 },
-  headerTitle: { color: colors.foreground, fontWeight: "800", fontSize: 14 },
-  dayBadge: { color: colors.primary, fontWeight: "800", fontSize: 12 },
-  center: { flex: 1, paddingHorizontal: 20, alignItems: "center" },
-  orbWrap: {
+  backButtonPressed: {
+    backgroundColor: "rgba(255,255,255,0.3)",
+    transform: [{ scale: 0.95 }],
+  },
+  headerCenter: {
+    alignItems: "center",
+  },
+  headerDay: {
+    color: "#FFFFFF",
+    fontSize: 28,
+    fontWeight: "800",
+  },
+  headerSubtitle: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  streakBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 4,
+  },
+  streakText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+
+  // 滚动视图
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 120,
+  },
+
+  // 冥想球区域
+  orbSection: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 280,
+    marginBottom: spacing.lg,
+  },
+  breatheOrb: {
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    overflow: "hidden",
+  },
+  orbGradient: {
+    flex: 1,
+    borderRadius: 90,
+    overflow: "hidden",
+  },
+  orbInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orbTimeLabel: {
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  orbTime: {
+    color: "#FFFFFF",
+    fontSize: 42,
+    fontWeight: "800",
+    marginVertical: 4,
+  },
+  orbStatus: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  orbRing: {
+    position: "absolute",
     width: 220,
     height: 220,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 28,
-    marginTop: 12,
-  },
-  ring: {
-    position: "absolute",
-    borderRadius: 999,
+    borderRadius: 110,
     borderWidth: 2,
-    borderColor: colors.surfaceTint,
+    borderColor: "rgba(255,255,255,0.3)",
+    borderStyle: "dashed",
   },
-  ringOuter: {
-    width: 200,
-    height: 200,
-    opacity: 0.9,
+  orbRing2: {
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    borderColor: "rgba(255,255,255,0.15)",
   },
-  ringInner: {
-    width: 176,
-    height: 176,
-    opacity: 0.95,
+  waveIndicator: {
+    position: "absolute",
+    bottom: 20,
+    width: 120,
+    height: 30,
   },
-  orbCore: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
+
+  // 波形
+  waveform: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 3,
+    height: 30,
   },
-  orbSheen: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    height: "48%",
-    borderTopLeftRadius: 80,
-    borderTopRightRadius: 80,
+  waveBar: {
+    width: 4,
+    borderRadius: 2,
+    minHeight: 6,
   },
-  timeLbl: { color: "rgba(255,255,255,0.85)", fontSize: 10, letterSpacing: 1, zIndex: 1 },
-  timeBig: {
-    color: "#fff",
-    fontWeight: "800",
-    fontSize: 38,
-    marginVertical: 4,
-    zIndex: 1,
+
+  // 统计区域
+  statsSection: {
+    marginBottom: spacing.lg,
   },
-  timeSub: { color: "rgba(255,255,255,0.75)", fontSize: 12, zIndex: 1 },
-  notice: {
+  statCard: {
     flexDirection: "row",
-    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  statItem: {
+    flex: 1,
     alignItems: "center",
-    backgroundColor: colors.card,
-    borderRadius: radii.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  noticeText: { flex: 1, color: colors.foreground, fontSize: 12, lineHeight: 17 },
-  barSection: { width: "100%", marginBottom: 22 },
-  barLabels: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  barMuted: { color: colors.mutedForeground, fontSize: 11 },
-  barPct: { color: colors.foreground, fontSize: 11, fontWeight: "800" },
-  barTrack: {
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.surfaceMuted,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
+  statValue: {
+    color: colors.foreground,
+    fontSize: 22,
+    fontWeight: "800",
   },
-  barFill: { height: "100%", borderRadius: 5 },
-  barShimmerClip: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 5,
-    overflow: "hidden",
+  statLabel: {
+    color: colors.mutedForeground,
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 2,
   },
-  barShimmerMove: {
+  statDivider: {
+    width: 1,
+    backgroundColor: colors.borderSubtle,
+    marginHorizontal: spacing.md,
+  },
+
+  // 主播放器
+  mainPlayer: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  nowPlaying: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: spacing.lg,
+  },
+  nowPlayingIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.md,
+  },
+  nowPlayingInfo: {
+    flex: 1,
+  },
+  nowPlayingLabel: {
+    color: colors.mutedForeground,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  nowPlayingTitle: {
+    color: colors.foreground,
+    fontSize: 20,
+    fontWeight: "800",
+    marginTop: 2,
+  },
+  progressSection: {
+    marginBottom: spacing.lg,
+  },
+  progressTrack: {
+    height: 6,
+    backgroundColor: colors.borderSubtle,
+    borderRadius: 3,
+    overflow: "visible",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
+  progressThumb: {
     position: "absolute",
-    top: 0,
-    bottom: 0,
-    width: 72,
+    top: -5,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginLeft: -8,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
   },
-  barShimmerGrad: { flex: 1, width: 72, height: "100%" },
+  progressTime: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: spacing.sm,
+  },
+  progressTimeText: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "600",
+  },
   controls: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 28,
-    marginBottom: 22,
-  },
-  smallCtrl: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.card,
-    alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: spacing.lg,
   },
-  smallCtrlTxt: { color: colors.foreground, fontSize: 11, fontWeight: "800" },
-  playShadow: {
-    borderRadius: 42,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  playMain: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  completeBtnWrap: { width: "100%", borderRadius: radii.lg, marginBottom: 12 },
-  completeBtn: { width: "100%", borderRadius: radii.lg, overflow: "hidden" },
-  completeInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
-  },
-  completeTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
-  phaseStrip: { paddingHorizontal: 20, paddingBottom: 22 },
-  phaseGlass: {
-    flexDirection: "row",
-    gap: 8,
-    backgroundColor: colors.card,
-    borderRadius: radii.lg,
+  controlBtn: {
     padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  phaseCellWrap: { flex: 1, borderRadius: 12, overflow: "hidden" },
-  phaseCellActive: {
-    paddingVertical: 10,
+  playButton: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: colors.surfaceTint,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  phaseCellIdle: {
-    paddingVertical: 10,
+
+  // 粒子效果
+  particle: {
+    position: "absolute",
+    backgroundColor: "rgba(255,255,255,0.8)",
+  },
+
+  // 调试区域
+  debugSection: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  debugSectionTitle: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: spacing.sm,
+    textAlign: "center",
+  },
+
+  // 调试按钮
+  debugButton: {
+    backgroundColor: colors.borderSubtle,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
     alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    marginBottom: spacing.sm,
   },
-  phaseLblActive: { color: colors.primary, fontSize: 9, fontWeight: "800" },
-  phaseLblIdle: { color: colors.mutedForeground, fontSize: 9, fontWeight: "800" },
-  phaseRangeOn: { color: colors.foreground, fontSize: 8, marginTop: 2 },
-  phaseRangeOff: { color: colors.mutedForeground, fontSize: 8, marginTop: 2 },
-  modalBg: {
-    flex: 1,
-    backgroundColor: "rgba(26,31,46,0.45)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 360,
-    backgroundColor: colors.card,
-    borderRadius: 26,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    zIndex: 2,
-  },
-  modalIcon: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-    backgroundColor: colors.msGoldLight,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  modalTitle: { color: colors.foreground, fontWeight: "800", fontSize: 20, marginBottom: 8 },
-  modalBody: {
+  debugButtonText: {
     color: colors.mutedForeground,
     fontSize: 13,
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 18,
+    fontWeight: "600",
   },
-  modalBanner: {
-    width: "100%",
-    borderRadius: 14,
-    paddingVertical: 12,
-    marginBottom: 16,
-    backgroundColor: colors.msGoldLight,
-    borderWidth: 1,
-    borderColor: colors.border,
+
+  // 曲目列表
+  tracksSection: {
+    marginBottom: spacing.xl,
   },
-  modalBannerTxt: { color: colors.foreground, fontWeight: "800", fontSize: 13, textAlign: "center" },
-  modalActions: { flexDirection: "row", gap: 10, width: "100%" },
-  modalBtnViolet: { flex: 1, borderRadius: 14, overflow: "hidden" },
-  modalBtnFill: { paddingVertical: 14, alignItems: "center" },
-  modalBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
-  modalBtnGhost: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 14,
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: colors.backgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginBottom: spacing.md,
   },
-  modalBtnGhostTxt: { color: colors.foreground, fontWeight: "800", fontSize: 14 },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    color: colors.foreground,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  seeAllText: {
+    color: colors.gold,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  tracksList: {
+    gap: spacing.md,
+  },
+
+  // 曲目卡片
+  trackCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  trackCardActive: {
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.5)",
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  trackIconWrap: {
+    position: "relative",
+    marginRight: spacing.md,
+  },
+  trackIconBg: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playingIndicator: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 24,
+    height: 16,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trackInfo: {
+    flex: 1,
+  },
+  trackTitle: {
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  trackTitleActive: {
+    color: "#FFFFFF",
+  },
+  trackSubtitle: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  trackSubtitleActive: {
+    color: "rgba(255,255,255,0.8)",
+  },
+  trackMeta: {
+    alignItems: "flex-end",
+    gap: spacing.sm,
+  },
+  trackDuration: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  durationText: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  durationTextActive: {
+    color: "rgba(255,255,255,0.8)",
+  },
+  activeBadge: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    backgroundColor: colors.msSuccess,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  activeBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+
+  // 完成弹窗
+  completeOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
+  completeCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.xxl,
+    padding: spacing.xl,
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 340,
+  },
+  completeIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.lg,
+  },
+  completeTitle: {
+    color: colors.foreground,
+    fontSize: 26,
+    fontWeight: "800",
+    marginBottom: spacing.sm,
+  },
+  completeMessage: {
+    color: colors.mutedForeground,
+    fontSize: 14,
+    fontWeight: "500",
+    textAlign: "center",
+    marginBottom: spacing.lg,
+  },
+  completeStats: {
+    flexDirection: "row",
+    marginBottom: spacing.xl,
+    gap: spacing.xl,
+  },
+  completeStat: {
+    alignItems: "center",
+  },
+  completeStatValue: {
+    color: colors.foreground,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  completeStatLabel: {
+    color: colors.mutedForeground,
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  completeButton: {
+    width: "100%",
+    borderRadius: radii.lg,
+    overflow: "hidden",
+  },
+  completeButtonInner: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  completeButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+
+  // 广告弹窗
+  adOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
+  adBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  adCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.xxl,
+    padding: spacing.xl,
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 320,
+    position: "relative",
+  },
+  adCloseButton: {
+    position: "absolute",
+    top: spacing.md,
+    right: spacing.md,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  adIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.lg,
+  },
+  adTitle: {
+    color: colors.foreground,
+    fontSize: 24,
+    fontWeight: "800",
+    marginBottom: spacing.sm,
+  },
+  adMessage: {
+    color: colors.mutedForeground,
+    fontSize: 14,
+    fontWeight: "500",
+    textAlign: "center",
+    marginBottom: spacing.lg,
+  },
+  adProgress: {
+    width: "100%",
+    marginBottom: spacing.lg,
+  },
+  adProgressText: {
+    color: colors.foreground,
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    marginBottom: spacing.sm,
+  },
+  adProgressBar: {
+    height: 8,
+    backgroundColor: colors.borderSubtle,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  adProgressFill: {
+    height: "100%",
+    borderRadius: 4,
+  },
+  adButton: {
+    width: "100%",
+    marginBottom: spacing.md,
+  },
+  adButtonGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 14,
+    borderRadius: radii.lg,
+    gap: spacing.sm,
+  },
+  adButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  adDivider: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    marginBottom: spacing.md,
+    gap: spacing.md,
+  },
+  adDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.borderSubtle,
+  },
+  adDividerText: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  vipButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.gold,
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  vipButtonText: {
+    color: colors.gold,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  vipPriceTag: {
+    backgroundColor: colors.gold,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+  },
+  vipPriceText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  vipBenefitText: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "500",
+  },
+
+  // 补签卡弹窗
+  missDayOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
+  missDayBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  missDayCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.xxl,
+    padding: spacing.xl,
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 320,
+    position: "relative",
+  },
+  missDayCloseButton: {
+    position: "absolute",
+    top: spacing.md,
+    right: spacing.md,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  missDayIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.lg,
+  },
+  missDayTitle: {
+    color: colors.foreground,
+    fontSize: 24,
+    fontWeight: "800",
+    marginBottom: spacing.sm,
+  },
+  missDayMessage: {
+    color: colors.mutedForeground,
+    fontSize: 14,
+    fontWeight: "500",
+    textAlign: "center",
+    marginBottom: spacing.md,
+  },
+  missDayInfo: {
+    backgroundColor: colors.borderSubtle,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.lg,
+  },
+  missDayInfoText: {
+    color: colors.foreground,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  missDayButton: {
+    width: "100%",
+    marginBottom: spacing.sm,
+  },
+  missDayButtonGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 14,
+    borderRadius: radii.lg,
+    gap: spacing.sm,
+  },
+  missDayButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  missDayPriceTag: {
+    backgroundColor: "rgba(255,255,255,0.3)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+  },
+  missDayPriceText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  missDayBenefitText: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: "500",
+  },
+
+  // 播放列表弹窗
+  playlistOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "flex-end",
+  },
+  playlistBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  playlistContainer: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: radii.xxl,
+    borderTopRightRadius: radii.xxl,
+    maxHeight: SCREEN_HEIGHT * 0.75,
+    paddingBottom: 40,
+  },
+  playlistHeader: {
+    alignItems: "center",
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+  },
+  playlistHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: colors.borderSubtle,
+    borderRadius: 2,
+    marginBottom: spacing.md,
+  },
+  playlistTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  playlistTitle: {
+    color: colors.foreground,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  playlistContent: {
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
 });

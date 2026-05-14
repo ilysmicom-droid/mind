@@ -17,10 +17,14 @@ import {
   Zap,
   ChevronRight,
   Ticket,
+  Sparkles,
+  Gift,
 } from "lucide-react-native";
 import type { MainTabParamList } from "../navigation/types";
 import { colors } from "../theme/colors";
 import { gradients, radii, spacing } from "../theme/tokens";
+import { useLocale } from "../i18n/LocaleContext";
+import { progressStrings } from "../i18n/strings";
 
 const dayData: ("done" | "fail" | "today" | "upcoming")[] = [
   "done","done","done","done","done","done","done",
@@ -30,40 +34,23 @@ const dayData: ("done" | "fail" | "today" | "upcoming")[] = [
   "upcoming","upcoming","upcoming",
 ];
 
-const phaseInfo = [
-  {
-    phase: "Phase 1",
-    range: "Day 1–7",
-    duration: "3–5 min",
-    done: true,
-    desc: "Front-facing running monitor. Easy habit formation.",
-  },
-  {
-    phase: "Phase 2",
-    range: "Day 8–14",
-    duration: "8–10 min",
-    done: false,
-    active: true,
-    desc: "Gyroscope stillness detection — pick up phone = session interrupted.",
-  },
-  {
-    phase: "Phase 3",
-    range: "Day 15–21",
-    duration: "12–15 min",
-    done: false,
-    desc: "Focus Pulse — audio cues require 5s tap response.",
-  },
-  {
-    phase: "Phase 4",
-    range: "Day 22–30",
-    duration: "15–20 min",
-    done: false,
-    desc: "Golden Window + AI review of reflection quality.",
-  },
+const PHASE_FLAGS = [
+  { done: true as const },
+  { done: false as const, active: true as const },
+  { done: false as const },
+  { done: false as const },
 ];
 
 export default function ProgressScreen() {
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
+  const { locale } = useLocale();
+  const p = progressStrings[locale];
+  const phases = p.phases.map((row, i) => ({ ...row, ...PHASE_FLAGS[i] }));
+  const skipTiers = [
+    { range: p.tier1, price: "$0.99", desc: p.tier1Desc, color: colors.luckyOrange },
+    { range: p.tier3, price: "$1.99", desc: p.tier3Desc, color: colors.gold },
+    { range: p.tier5, price: "$2.99", desc: p.tier5Desc, color: colors.luckyPink },
+  ];
 
   return (
     <View style={styles.root}>
@@ -72,36 +59,51 @@ export default function ProgressScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <LinearGradient colors={[...gradients.heroStrip]} style={StyleSheet.absoluteFill} />
+
+          <View style={styles.headerDecor}>
+            <Text style={styles.decorEmoji}>🏆</Text>
+            <Text style={styles.decorText}>{p.decor}</Text>
+            <Text style={styles.decorEmoji}>🎯</Text>
+          </View>
+
           <View style={styles.headerTop}>
             <Pressable style={styles.backBtn} onPress={() => navigation.navigate("Home")}>
-              <ChevronLeft color={colors.foreground} size={22} />
+              <ChevronLeft color={colors.primary} size={22} />
             </Pressable>
             <View>
-              <Text style={styles.headerTitle}>Challenge Progress</Text>
-              <Text style={styles.headerSub}>30-Day MindStake Challenge</Text>
+              <Text style={styles.headerTitle}>{p.title}</Text>
+              <Text style={styles.headerSub}>{p.subtitle}</Text>
             </View>
           </View>
 
           <View style={styles.summaryRow}>
             <View style={styles.summaryCell}>
-              <Flame color={colors.msDanger} size={22} />
+              <View style={[styles.summaryIcon, { backgroundColor: colors.primary }]}>
+                <Flame color="#fff" size={18} />
+              </View>
               <Text style={styles.summaryNum}>13</Text>
-              <Text style={styles.summaryLbl}>Streak Days</Text>
+              <Text style={styles.summaryLbl}>{p.streak}</Text>
             </View>
             <View style={styles.summaryCell}>
-              <Trophy color={colors.msGold} size={22} />
-              <Text style={[styles.summaryNum, { color: colors.msGold }]}>43%</Text>
-              <Text style={styles.summaryLbl}>Completed</Text>
+              <View style={[styles.summaryIcon, { backgroundColor: colors.gold }]}>
+                <Trophy color="#fff" size={18} />
+              </View>
+              <Text style={[styles.summaryNum, { color: colors.gold }]}>43%</Text>
+              <Text style={styles.summaryLbl}>{p.completed}</Text>
             </View>
             <View style={styles.summaryCell}>
-              <DollarSign color={colors.msSuccess} size={22} />
-              <Text style={styles.summaryNum}>$15</Text>
-              <Text style={styles.summaryLbl}>Potential</Text>
+              <View style={[styles.summaryIcon, { backgroundColor: colors.msSuccess }]}>
+                <DollarSign color="#fff" size={18} />
+              </View>
+              <Text style={[styles.summaryNum, { color: colors.msSuccess }]}>$299</Text>
+              <Text style={styles.summaryLbl}>{p.earnings}</Text>
             </View>
             <View style={styles.summaryCell}>
-              <Ticket color={colors.msVioletSoft} size={22} />
+              <View style={[styles.summaryIcon, { backgroundColor: colors.luckyPurple }]}>
+                <Ticket color="#fff" size={18} />
+              </View>
               <Text style={styles.summaryNum}>2</Text>
-              <Text style={styles.summaryLbl}>Skip Cards</Text>
+              <Text style={styles.summaryLbl}>{p.skipCards}</Text>
             </View>
           </View>
         </View>
@@ -109,19 +111,21 @@ export default function ProgressScreen() {
         <View style={styles.body}>
           <View style={styles.calendarCard}>
             <View style={styles.calHead}>
-              <Text style={styles.calTitle}>30-Day Calendar</Text>
+              <View style={styles.calTitleRow}>
+                <Text style={styles.calTitle}>{p.calTitle}</Text>
+              </View>
               <View style={styles.legend}>
                 <View style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: colors.msSuccess }]} />
-                  <Text style={styles.legendText}>Done</Text>
+                  <Text style={styles.legendText}>{p.legendDone}</Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.dot, { backgroundColor: colors.msGold }]} />
-                  <Text style={styles.legendText}>Today</Text>
+                  <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+                  <Text style={styles.legendText}>{p.legendToday}</Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: colors.msDanger }]} />
-                  <Text style={styles.legendText}>Miss</Text>
+                  <Text style={styles.legendText}>{p.legendMissed}</Text>
                 </View>
               </View>
             </View>
@@ -150,24 +154,27 @@ export default function ProgressScreen() {
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>Difficulty Phases</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{p.phasesTitle}</Text>
+          </View>
+
           <View style={styles.timeline}>
-            {phaseInfo.map((ph, i) => (
+            {phases.map((ph, i) => (
               <View key={i} style={styles.timelineRow}>
                 <View style={styles.rail}>
                   <View
                     style={[
                       styles.railDot,
                       ph.done && styles.railDotDone,
-                      ph.active && styles.railDotActive,
-                      !ph.done && !ph.active && styles.railDotIdle,
+                      "active" in ph && ph.active && styles.railDotActive,
+                      !ph.done && !("active" in ph && ph.active) && styles.railDotIdle,
                     ]}
                   />
-                  {i < phaseInfo.length - 1 ? (
+                  {i < phases.length - 1 ? (
                     <View style={[styles.railLine, ph.done && styles.railLineDone]} />
                   ) : null}
                 </View>
-                <View style={[styles.phaseCard, ph.active && styles.phaseCardActive]}>
+                <View style={[styles.phaseCard, "active" in ph && ph.active && styles.phaseCardActive]}>
                   <View style={styles.phaseTop}>
                     <View style={styles.phaseLeft}>
                       <View
@@ -175,9 +182,9 @@ export default function ProgressScreen() {
                           styles.badge,
                           {
                             backgroundColor: ph.done
-                              ? "#DCFFF5"
-                              : ph.active
-                                ? colors.surfaceTint
+                              ? colors.msSuccessLight
+                              : "active" in ph && ph.active
+                                ? colors.goldLight
                                 : colors.surfaceMuted,
                           },
                         ]}
@@ -188,26 +195,26 @@ export default function ProgressScreen() {
                             {
                               color: ph.done
                                 ? colors.msSuccess
-                                : ph.active
-                                  ? colors.primary
+                                : "active" in ph && ph.active
+                                  ? colors.goldDark
                                   : colors.mutedForeground,
                             },
                           ]}
                         >
-                          {ph.done ? "✓ Done" : ph.active ? "Active" : "Locked"}
+                          {ph.done ? p.statusDone : "active" in ph && ph.active ? p.statusActive : p.statusLocked}
                         </Text>
                       </View>
                       <Text style={styles.phaseName}>{ph.phase}</Text>
                     </View>
                     <View style={styles.phaseMeta}>
-                      <Calendar color={colors.mutedForeground} size={14} />
+                      <Calendar color={colors.gold} size={14} />
                       <Text style={styles.phaseRange}>{ph.range}</Text>
                     </View>
                   </View>
                   <View style={styles.phaseBottom}>
                     <Text style={styles.phaseDesc}>{ph.desc}</Text>
                     <View style={styles.durBadge}>
-                      <Text style={styles.durTxt}>{ph.duration}</Text>
+                      <Text style={styles.durTxt}>⏱️ {ph.duration}</Text>
                     </View>
                   </View>
                 </View>
@@ -217,18 +224,14 @@ export default function ProgressScreen() {
 
           <View style={styles.skipCard}>
             <View style={styles.skipHead}>
-              <Ticket color={colors.primary} size={18} />
-              <Text style={styles.skipTitle}>Skip Card Pricing</Text>
+              <Ticket color={colors.luckyPink} size={20} />
+              <Text style={styles.skipTitle}>{p.skipTitle}</Text>
               <View style={styles.skipTag}>
-                <Text style={styles.skipTagTxt}>2 max total</Text>
+                <Text style={styles.skipTagTxt}>{p.skipTag}</Text>
               </View>
             </View>
             <View style={styles.tiers}>
-              {[
-                { range: "Day 1–10", price: "$1.99", desc: "Just started", color: colors.msSuccess },
-                { range: "Day 11–20", price: "$4.99", desc: "Halfway there", color: colors.msGold },
-                { range: "Day 21–30", price: "$8.99", desc: "Almost won!", color: colors.msDanger },
-              ].map((tier, idx) => (
+              {skipTiers.map((tier, idx) => (
                 <View key={idx} style={styles.tier}>
                   <Text style={styles.tierRange}>{tier.range}</Text>
                   <Text style={[styles.tierPrice, { color: tier.color }]}>{tier.price}</Text>
@@ -238,13 +241,22 @@ export default function ProgressScreen() {
             </View>
           </View>
 
-          <Pressable style={styles.cta} onPress={() => navigation.navigate("Meditate")}>
+          <Pressable
+            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] }]}
+            onPress={() => navigation.navigate("Meditate")}
+          >
             <LinearGradient colors={[...gradients.primary]} style={styles.ctaInner}>
-              <Zap color="#fff" size={18} />
-              <Text style={styles.ctaTxt}>{"Start Today's Session"}</Text>
-              <ChevronRight color="rgba(255,255,255,0.65)" size={18} />
+              <Zap color="#fff" size={20} />
+              <Text style={styles.ctaTxt}>{p.cta}</Text>
+              <ChevronRight color="rgba(255,255,255,0.65)" size={20} />
             </LinearGradient>
           </Pressable>
+
+          <View style={styles.luckyTip}>
+            <Gift color={colors.gold} size={16} />
+            <Text style={styles.luckyTipText}>{p.footer}</Text>
+            <Sparkles color={colors.gold} size={16} />
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -262,50 +274,67 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radii.xl,
     borderBottomRightRadius: radii.xl,
     overflow: "hidden",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
   },
-  headerTop: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 18, zIndex: 1 },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.card,
+  headerDecor: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 8,
+    marginBottom: 12,
   },
-  headerTitle: { color: colors.foreground, fontWeight: "800", fontSize: 18 },
-  headerSub: { color: colors.mutedForeground, fontSize: 12, marginTop: 4 },
-  summaryRow: { flexDirection: "row", gap: 8, zIndex: 1 },
+  decorEmoji: { fontSize: 18 },
+  decorText: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: { color: "#fff", fontSize: 22, fontWeight: "900" },
+  headerSub: { color: "rgba(255,255,255,0.85)", fontSize: 13, fontWeight: "600", marginTop: 4 },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: 8,
+  },
   summaryCell: {
     flex: 1,
-    backgroundColor: colors.card,
+    backgroundColor: "rgba(255,255,255,0.15)",
     borderRadius: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  summaryNum: { color: colors.foreground, fontWeight: "800", fontSize: 18, marginTop: 6 },
-  summaryLbl: { color: colors.mutedForeground, fontSize: 9, marginTop: 4 },
-  body: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl },
+  summaryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+  },
+  summaryNum: { color: "#fff", fontSize: 18, fontWeight: "900" },
+  summaryLbl: { color: "rgba(255,255,255,0.85)", fontSize: 10, fontWeight: "700", marginTop: 2 },
+  body: { paddingHorizontal: 20, paddingTop: 20 },
   calendarCard: {
-    backgroundColor: colors.card,
+    backgroundColor: "#fff",
     borderRadius: radii.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.lg + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+    marginBottom: 20,
   },
-  calHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  calTitle: { color: colors.foreground, fontWeight: "800", fontSize: 13 },
-  legend: { flexDirection: "row", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendText: { fontSize: 9, color: colors.mutedForeground },
-  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 4 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  calHead: { marginBottom: 12 },
+  calTitleRow: { marginBottom: 10 },
+  calTitle: { fontSize: 16, fontWeight: "900", color: colors.foreground },
+  legend: { flexDirection: "row", gap: 14 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 12, fontWeight: "700", color: colors.mutedForeground },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   dayCell: {
     width: "12%",
     aspectRatio: 1,
@@ -315,123 +344,76 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  dayDone: {
-    backgroundColor: colors.msSuccess,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
-  },
-  dayFail: { backgroundColor: colors.msDanger, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
-  dayToday: {
-    backgroundColor: colors.msGold,
-    borderWidth: 2,
-    borderColor: "#fff",
-    shadowColor: colors.msGold,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.45,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  dayUpcoming: {
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  dayNum: { fontSize: 10, fontWeight: "800" },
-  sectionTitle: { color: colors.foreground, fontWeight: "800", fontSize: 13, marginBottom: spacing.md },
-  timeline: { marginBottom: spacing.sm },
-  timelineRow: { flexDirection: "row", gap: spacing.sm + 2, marginBottom: spacing.sm + 2 },
-  rail: { width: 22, alignItems: "center", paddingTop: 4 },
+  dayDone: { backgroundColor: colors.msSuccess },
+  dayFail: { backgroundColor: colors.msDanger },
+  dayToday: { backgroundColor: colors.primary },
+  dayUpcoming: { backgroundColor: colors.surfaceMuted },
+  dayNum: { fontSize: 12, fontWeight: "800" },
+  sectionHeader: { marginBottom: 10 },
+  sectionTitle: { fontSize: 16, fontWeight: "900", color: colors.foreground },
+  timeline: { gap: 0, marginBottom: 20 },
+  timelineRow: { flexDirection: "row", gap: 12 },
+  rail: { width: 20, alignItems: "center" },
   railDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     borderWidth: 2,
-    backgroundColor: colors.card,
+    borderColor: colors.border,
+    backgroundColor: "#fff",
   },
-  railDotDone: {
-    backgroundColor: colors.msSuccess,
-    borderColor: "rgba(22,201,149,0.5)",
-  },
-  railDotActive: {
-    backgroundColor: colors.primary,
-    borderColor: "#fff",
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  railDotIdle: { borderColor: colors.border, backgroundColor: colors.surfaceMuted },
-  railLine: {
-    width: 2,
-    flex: 1,
-    minHeight: 28,
-    marginTop: 4,
-    backgroundColor: colors.border,
-    borderRadius: 1,
-  },
-  railLineDone: { backgroundColor: "rgba(22,201,149,0.45)" },
+  railDotDone: { backgroundColor: colors.msSuccess, borderColor: colors.msSuccess },
+  railDotActive: { backgroundColor: colors.gold, borderColor: colors.goldDark },
+  railDotIdle: { backgroundColor: colors.surfaceMuted },
+  railLine: { width: 2, flex: 1, minHeight: 24, backgroundColor: colors.border, marginVertical: 2 },
+  railLineDone: { backgroundColor: colors.msSuccess },
   phaseCard: {
     flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: radii.lg,
-    padding: spacing.md + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  phaseCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.backgroundElevated,
-  },
-  phaseTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 },
-  phaseLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeTxt: { fontSize: 9, fontWeight: "800" },
-  phaseName: { color: colors.foreground, fontSize: 12, fontWeight: "800" },
-  phaseMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
-  phaseRange: { color: colors.mutedForeground, fontSize: 10 },
-  phaseBottom: { flexDirection: "row", alignItems: "center", gap: 10 },
-  phaseDesc: { flex: 1, color: colors.mutedForeground, fontSize: 10, lineHeight: 15 },
-  durBadge: {
-    backgroundColor: colors.msGoldLight,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  durTxt: { fontSize: 9, fontWeight: "800", color: colors.msGold },
-  skipCard: {
-    backgroundColor: colors.card,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.lg + 2,
-    marginTop: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  skipHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
-  skipTitle: { flex: 1, color: colors.foreground, fontWeight: "800", fontSize: 13 },
-  skipTag: { backgroundColor: "#DCFFF5", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  skipTagTxt: { fontSize: 9, fontWeight: "800", color: colors.msSuccess },
-  tiers: { flexDirection: "row", gap: 8 },
-  tier: {
-    flex: 1,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: "#fff",
     borderRadius: 14,
-    padding: 10,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 2,
+    borderColor: colors.border,
   },
-  tierRange: { fontSize: 8, color: colors.mutedForeground, marginBottom: 4 },
-  tierPrice: { fontWeight: "800", fontSize: 14 },
-  tierDesc: { fontSize: 8, color: colors.mutedForeground, textAlign: "center", marginTop: 4 },
-  cta: { borderRadius: radii.lg, overflow: "hidden", marginBottom: spacing.sm },
-  ctaInner: {
+  phaseCardActive: { borderColor: colors.gold, backgroundColor: colors.gold + "08" },
+  phaseTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  phaseLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  badgeTxt: { fontSize: 11, fontWeight: "800" },
+  phaseName: { fontSize: 14, fontWeight: "900", color: colors.foreground, flexShrink: 1 },
+  phaseMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
+  phaseRange: { fontSize: 11, fontWeight: "700", color: colors.mutedForeground },
+  phaseBottom: { marginTop: 8 },
+  phaseDesc: { fontSize: 12, fontWeight: "600", color: colors.mutedForeground, lineHeight: 18 },
+  durBadge: { marginTop: 8, alignSelf: "flex-start", backgroundColor: colors.surfaceMuted, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  durTxt: { fontSize: 11, fontWeight: "800", color: colors.foreground },
+  skipCard: {
+    backgroundColor: "#fff",
+    borderRadius: radii.lg,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.luckyPink + "40",
+    marginBottom: 20,
+  },
+  skipHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  skipTitle: { flex: 1, fontSize: 15, fontWeight: "900", color: colors.foreground },
+  skipTag: { backgroundColor: colors.luckyPink + "20", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  skipTagTxt: { fontSize: 11, fontWeight: "800", color: colors.luckyPink },
+  tiers: { flexDirection: "row", gap: 10 },
+  tier: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: 12, padding: 10, alignItems: "center" },
+  tierRange: { fontSize: 11, fontWeight: "800", color: colors.foreground, textAlign: "center" },
+  tierPrice: { fontSize: 16, fontWeight: "900", marginVertical: 4 },
+  tierDesc: { fontSize: 10, fontWeight: "600", color: colors.mutedForeground, textAlign: "center" },
+  cta: { borderRadius: 16, overflow: "hidden", marginBottom: 12 },
+  ctaInner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 16 },
+  ctaTxt: { color: "#fff", fontSize: 16, fontWeight: "900" },
+  luckyTip: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
+    gap: 8,
+    paddingVertical: 12,
   },
-  ctaTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  luckyTipText: { fontSize: 13, fontWeight: "700", color: colors.foreground, flex: 1, textAlign: "center" },
 });

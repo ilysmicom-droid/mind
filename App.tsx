@@ -17,7 +17,7 @@ import { shadows } from "./src/theme/tokens";
 import { TabBarButton } from "./src/navigation/TabBarButton";
 import type { RootStackParamList, MainTabParamList } from "./src/navigation/types";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
-import PaywallScreen from "./src/screens/PaywallScreen";
+import { SessionProvider } from "./src/context/SessionContext";
 import HomeScreen from "./src/screens/HomeScreen";
 import ChallengeScreen from "./src/screens/ChallengeScreen";
 import ProgressScreen from "./src/screens/ProgressScreen";
@@ -27,6 +27,8 @@ import UpgradeScreen from "./src/screens/UpgradeScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
 import PrivacyScreen from "./src/screens/PrivacyScreen";
 import HelpScreen from "./src/screens/HelpScreen";
+import LoginScreen from "./src/screens/LoginScreen";
+import RegisterScreen from "./src/screens/RegisterScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -44,15 +46,18 @@ function MainTabs() {
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarButton: (props) => <TabBarButton {...props} />,
         tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopWidth: 1,
-          borderTopColor: colors.borderSubtle,
-          paddingBottom: 8,
-          paddingTop: 2,
-          height: 62,
+          backgroundColor: "#fff",
+          borderTopWidth: 0,
+          paddingBottom: 10,
+          paddingTop: 6,
+          height: 70,
           ...shadows.tabBar,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginBottom: 2 },
+        tabBarLabelStyle: { 
+          fontSize: 11, 
+          fontWeight: "700",
+          marginTop: 2,
+        },
       }}
     >
       <Tab.Screen
@@ -63,6 +68,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
         }}
       />
+      {/*}
       <Tab.Screen
         name="Progress"
         component={ProgressScreen}
@@ -71,6 +77,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => <Calendar color={color} size={size} />,
         }}
       />
+      {*/}
       <Tab.Screen
         name="Meditate"
         component={ChallengeScreen}
@@ -103,24 +110,27 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <LocaleProvider>
-          <NavigationContainer>
-            <Stack.Navigator
-              initialRouteName="Paywall"
-              screenOptions={{
-                headerShown: false,
-                animation: "default",
-              }}
-            >
-              <Stack.Screen name="Paywall" component={PaywallScreen} />
-              <Stack.Screen name="Main" component={MainTabs} />
-              <Stack.Screen name="Upgrade" component={UpgradeScreen} />
-              <Stack.Screen name="Notifications" component={NotificationsScreen} />
-              <Stack.Screen name="Privacy" component={PrivacyScreen} />
-              <Stack.Screen name="Help" component={HelpScreen} />
-            </Stack.Navigator>
-          </NavigationContainer>
-        </LocaleProvider>
+        <NavigationContainer>
+          <SessionProvider>
+            <LocaleProvider>
+              <Stack.Navigator
+                initialRouteName="Main"
+                screenOptions={{
+                  headerShown: false,
+                  animation: "default",
+                }}
+              >
+                <Stack.Screen name="Main" component={MainTabs} />
+                <Stack.Screen name="Upgrade" component={UpgradeScreen} />
+                <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                <Stack.Screen name="Privacy" component={PrivacyScreen} />
+                <Stack.Screen name="Help" component={HelpScreen} />
+                <Stack.Screen name="Login" component={LoginScreen} />
+                <Stack.Screen name="Register" component={RegisterScreen} />
+              </Stack.Navigator>
+            </LocaleProvider>
+          </SessionProvider>
+        </NavigationContainer>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

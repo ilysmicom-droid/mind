@@ -1,46 +1,76 @@
-import { useState } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   ScrollView,
+  Alert,
+  Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { CommonActions } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
+  ChevronLeft,
+  Gift,
+  Sparkles,
+  CheckCircle,
+  Flame,
   Shield,
   Zap,
-  CheckCircle,
-  XCircle,
-  Download,
-  WifiOff,
+  TrendingUp,
   Star,
+  Users,
   ArrowRight,
-  ChevronLeft,
+  Crown,
 } from "lucide-react-native";
 import type { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme/colors";
 import { gradients, radii, spacing } from "../theme/tokens";
+import { useSession } from "../context/SessionContext";
+import { useLocale } from "../i18n/LocaleContext";
+import { upgradeStrings } from "../i18n/strings";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Upgrade">;
 
-const freedomFeatures = [
-  { Icon: Shield, text: "Zero streak pressure — meditate anytime" },
-  { Icon: Download, text: "Offline downloads for all sessions" },
-  { Icon: WifiOff, text: "100% ad-free experience" },
-  { Icon: Star, text: "Full premium audio library, 200+ sessions" },
-];
-
 export default function UpgradeScreen({ navigation }: Props) {
-  const [selected, setSelected] = useState<"monthly" | "annual">("annual");
+  const { setParticipant, user } = useSession();
+  const { locale } = useLocale();
+  const u = upgradeStrings[locale];
+
+  const handleJoinChallenge = async () => {
+    if (!user) {
+      Alert.alert(u.needLoginTitle, u.needLoginBody, [
+        { text: u.cancel, style: "cancel" },
+        { text: u.goLogin, onPress: () => navigation.navigate("Login") },
+      ]);
+      return;
+    }
+    await setParticipant(true);
+    Alert.alert(
+      u.joinSuccessTitle,
+      u.joinSuccessBody,
+      [
+        {
+          text: u.startChallenge,
+          onPress: () => navigation.replace("Main"),
+        },
+      ]
+    );
+  };
 
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* 顶部横幅 */}
         <View style={styles.topBand}>
-          <LinearGradient colors={[...gradients.heroStrip]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#FFB800", "#FF9800", "#FF5722"]} style={StyleSheet.absoluteFill} />
+
+          <View style={styles.topDecor}>
+            <Text style={styles.decorEmoji}>👑</Text>
+            <Text style={styles.decorEmoji}>✨</Text>
+            <Text style={styles.decorEmoji}>🏆</Text>
+          </View>
+
           <Pressable
             style={({ pressed }) => [styles.backRow, pressed && { opacity: 0.85 }]}
             onPress={() =>
@@ -48,128 +78,193 @@ export default function UpgradeScreen({ navigation }: Props) {
             }
           >
             <View style={styles.backBtn}>
-              <ChevronLeft color={colors.foreground} size={22} />
+              <ChevronLeft color={colors.primary} size={22} />
             </View>
-            <Text style={styles.backLbl}>Back</Text>
+            <Text style={styles.backLbl}>{u.back}</Text>
           </Pressable>
-        </View>
 
-        <View style={styles.warn}>
-          <View style={styles.warnInner}>
-            <View style={styles.warnTitleRow}>
-              <XCircle color={colors.msDanger} size={22} />
-              <Text style={styles.warnTitle}>Challenge Missed</Text>
+          <View style={styles.topTitle}>
+            <View style={styles.challengeWrap}>
+              <Flame color="#fff" size={48} fill="#FFD700" />
             </View>
-            <Text style={styles.warnSub}>
-              You&apos;ve missed 2 days. Your streak is at risk.
-            </Text>
+            <Text style={styles.headline}>{u.headline}</Text>
+            <Text style={styles.sub}>{u.sub}</Text>
+          </View>
+
+          {/* 奖励提醒 */}
+          <View style={styles.rewardBanner}>
+            <Gift color={colors.primary} size={18} />
+            <Text style={styles.rewardText}>{u.rewardLine}</Text>
+            <Sparkles color={colors.primary} size={18} />
           </View>
         </View>
 
-        <Text style={styles.headline}>Too hard to keep up?</Text>
-        <Text style={styles.sub}>
-          Upgrade to <Text style={styles.freedom}>Freedom Mode</Text> and enjoy meditation without
-          the stress of streaks.
-        </Text>
-
-        <View style={styles.promo}>
-          <View>
-            <Text style={styles.promoTitle}>50% OFF — Today Only</Text>
-            <Text style={styles.promoSub}>Exclusive offer for challenge participants</Text>
+        <View style={styles.body}>
+          {/* 挑战特权列表 */}
+          <View style={styles.sectionHead}>
+            <Shield color={colors.gold} size={16} />
+            <Text style={styles.sectionTitle}>{u.perksSection}</Text>
           </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={styles.wasPrice}>$12.99/mo</Text>
-            <Text style={styles.nowPrice}>$6.49/mo</Text>
-          </View>
-        </View>
 
-        <View style={styles.planRow}>
-          <Pressable
-            style={[
-              styles.planCard,
-              selected === "annual" ? styles.planOn : styles.planOff,
-            ]}
-            onPress={() => setSelected("annual")}
-          >
-            <View style={[styles.pill, styles.pillGold]}>
-              <Text style={styles.pillTxtGold}>BEST VALUE</Text>
-            </View>
-            <Text style={styles.planPrice}>$34.99</Text>
-            <Text style={styles.planLbl}>per year</Text>
-            <Text style={styles.planHint}>≈ $2.92/mo</Text>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.planCard,
-              selected === "monthly" ? styles.planOn : styles.planOff,
-            ]}
-            onPress={() => setSelected("monthly")}
-          >
-            <View style={[styles.pill, styles.pillMuted]}>
-              <Text style={styles.pillTxtMuted}>FLEXIBLE</Text>
-            </View>
-            <Text style={styles.planPrice}>$6.49</Text>
-            <Text style={styles.planLbl}>per month</Text>
-            <Text style={[styles.planHint, styles.planStrike]}>$12.99</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.featureBox}>
-          {freedomFeatures.map(({ Icon, text }, i) => (
-            <View key={i} style={styles.featureRow}>
-              <View style={styles.featureIcon}>
-                <Icon color={colors.primary} size={16} />
+          <View style={styles.privilegeList}>
+            {[
+              {
+                icon: Zap,
+                title: u.perk1Title,
+                desc: u.perk1Desc,
+                color: colors.primary,
+              },
+              {
+                icon: Shield,
+                title: u.perk2Title,
+                desc: u.perk2Desc,
+                color: colors.gold,
+              },
+              {
+                icon: TrendingUp,
+                title: u.perk3Title,
+                desc: u.perk3Desc,
+                color: colors.msSuccess,
+              },
+              {
+                icon: Star,
+                title: u.perk4Title,
+                desc: u.perk4Desc,
+                color: colors.luckyPurple,
+              },
+              {
+                icon: Users,
+                title: u.perk5Title,
+                desc: u.perk5Desc,
+                color: colors.luckyPink,
+              },
+            ].map((item, i) => (
+              <View key={i} style={styles.privilegeCard}>
+                <View style={[styles.privilegeIcon, { backgroundColor: item.color + "20" }]}>
+                  <item.icon color={item.color} size={22} />
+                </View>
+                <View style={styles.privilegeInfo}>
+                  <Text style={styles.privilegeTitle}>{item.title}</Text>
+                  <Text style={styles.privilegeDesc}>{item.desc}</Text>
+                </View>
+                <CheckCircle color={colors.msSuccess} size={20} />
               </View>
-              <Text style={styles.featureTxt}>{text}</Text>
-              <CheckCircle color={colors.msSuccess} size={18} />
+            ))}
+          </View>
+
+          {/* 套餐选择 */}
+          <View style={styles.sectionHead}>
+            <Crown color={colors.gold} size={16} />
+            <Text style={styles.sectionTitle}>{u.plansSection}</Text>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.challengeCard,
+              pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
+            ]}
+            onPress={handleJoinChallenge}
+          >
+            <LinearGradient
+              colors={["#FFB800", "#FF9800", "#FF5722"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={styles.challengeCardInner}>
+              <View style={styles.challengeCardLeft}>
+                <Flame color="#fff" size={32} fill="#FFD700" />
+                <View style={styles.challengeCardText}>
+                  <Text style={styles.challengeCardTitleWhite}>{u.monthlyTitle}</Text>
+                  <Text style={styles.challengeCardSubWhite}>{u.monthlySub}</Text>
+                </View>
+              </View>
+              <View style={styles.challengeCardRight}>
+                <Text style={styles.challengeCardPriceWhite}>$0.99</Text>
+                <Text style={styles.challengeCardUnitWhite}>{u.perMonth}</Text>
+              </View>
             </View>
-          ))}
-        </View>
+            <View style={styles.hotBadge}>
+              <Text style={styles.hotBadgeText}>{u.hotDeal}</Text>
+            </View>
+          </Pressable>
 
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={() => navigation.replace("Main")}
-        >
-          <LinearGradient colors={[...gradients.primary]} style={styles.primaryInner}>
-            <Shield color="#fff" size={18} />
-            <Text style={styles.primaryTxt}>
-              {selected === "annual"
-                ? "Upgrade to Freedom — $34.99/yr"
-                : "Upgrade to Freedom — $6.49/mo"}
+          <Pressable
+            style={({ pressed }) => [
+              styles.challengeCard,
+              styles.challengeCardYear,
+              pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
+            ]}
+            onPress={handleJoinChallenge}
+          >
+            <LinearGradient
+              colors={["#FF5722", "#FF1744"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            {/* <View style={styles.challengeCardInner}>
+              <View style={styles.challengeCardLeft}>
+                <Flame color="#FFD700" size={32} fill="#fff" />
+                <View style={styles.challengeCardText}>
+                  <Text style={styles.challengeCardTitleWhite}>{u.yearlyTitle}</Text>
+                  <Text style={styles.challengeCardSubWhite}>{u.yearlySub}</Text>
+                </View>
+              </View>
+              <View style={styles.challengeCardRight}>
+                <Text style={styles.challengeCardPriceWhite}>$59.99</Text>
+                <Text style={styles.challengeCardUnitWhite}>{u.perYear}</Text>
+              </View>
+            </View> */}
+            <View style={styles.saveBadge}>
+              <Text style={styles.saveBadgeText}>{u.savePct}</Text>
+            </View>
+            <View style={styles.recommendedBadge}>
+              <Text style={styles.recommendedText}>{u.recommended}</Text>
+            </View>
+          </Pressable>
+
+          {/* User Feedback */}
+          <View style={styles.sectionHead}>
+            <Users color={colors.gold} size={16} />
+            <Text style={styles.sectionTitle}>{u.feedbackSection}</Text>
+          </View>
+
+          <View style={styles.testimonialCard}>
+            <View style={styles.testimonialHeader}>
+                <Image
+                  source={{ uri: "https://api.dicebear.com/9.x/lorelei/png?seed=Emily&backgroundColor=c1e1c1" }}
+                  style={styles.testimonialAvatarImage}
+                />
+              <View style={styles.testimonialInfo}>
+                <Text style={styles.testimonialName}>Emily R.</Text>
+                <View style={styles.testimonialStars}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} color="#FFD700" size={12} fill="#FFD700" />
+                  ))}
+                </View>
+              </View>
+              <View style={styles.participantTag}>
+                <Flame color="#fff" size={10} fill={colors.primary} />
+                <Text style={styles.participantTagText}>Challenger</Text>
+              </View>
+            </View>
+            <Text style={styles.testimonialText}>
+              "15 minutes of meditation every day. After 45 days, I feel genuinely calmer. The discipline reward came through right on schedule — this platform delivers."
             </Text>
-            <ArrowRight color="rgba(255,255,255,0.65)" size={18} />
-          </LinearGradient>
-        </Pressable>
+          </View>
 
-        <Pressable
-          style={styles.secondaryBtn}
-          onPress={() =>
-            navigation.dispatch(
-              CommonActions.reset({
-                index: 0,
-                routes: [
-                  {
-                    name: "Main",
-                    state: {
-                      routes: [
-                        { name: "Home" },
-                        { name: "Progress" },
-                        { name: "Meditate" },
-                        { name: "Stats" },
-                        { name: "Profile" },
-                      ],
-                      index: 2,
-                    },
-                  },
-                ],
-              })
-            )
-          }
-        >
-          <Zap color={colors.msGold} size={16} />
-          <Text style={styles.secondaryTxt}>Keep trying the challenge</Text>
-        </Pressable>
+          {/* 返回继续挑战 */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              pressed && { opacity: 0.92 },
+            ]}
+            onPress={() => navigation.replace("Main")}
+          >
+            <Text style={styles.secondaryTxt}>{u.maybeLater}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );
@@ -180,16 +275,23 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   topBand: {
     paddingTop: 48,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.lg,
     marginHorizontal: -20,
     paddingHorizontal: 20,
     marginBottom: spacing.sm,
     borderBottomLeftRadius: radii.xl,
     borderBottomRightRadius: radii.xl,
     overflow: "hidden",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
+    alignItems: "center",
   },
+  topDecor: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 16,
+    marginBottom: 10,
+    zIndex: 1,
+  },
+  decorEmoji: { fontSize: 28 },
   backRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -198,128 +300,262 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.card,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.gold,
   },
-  backLbl: { color: colors.foreground, fontSize: 14, fontWeight: "700" },
-  warn: { alignItems: "center", marginBottom: 22 },
-  warnInner: {
-    backgroundColor: colors.card,
-    borderRadius: radii.lg,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    maxWidth: 400,
-    width: "100%",
+  backLbl: { color: colors.primary, fontSize: 15, fontWeight: "700" },
+  topTitle: { alignItems: "center", marginTop: 8, zIndex: 1 },
+  challengeWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#FFD700",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+    borderWidth: 4,
+    borderColor: "#fff",
   },
-  warnTitleRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 },
-  warnTitle: { color: colors.foreground, fontWeight: "800", fontSize: 14 },
-  warnSub: { color: colors.mutedForeground, fontSize: 12, textAlign: "center", lineHeight: 17 },
   headline: {
-    color: colors.foreground,
+    color: "#fff",
     fontWeight: "800",
-    fontSize: 22,
-    textAlign: "center",
-    marginBottom: 10,
+    fontSize: 26,
+    textShadowColor: "rgba(0,0,0,0.2)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
   sub: {
-    color: colors.mutedForeground,
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 22,
-    paddingHorizontal: 6,
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 4,
   },
-  freedom: { color: colors.primary, fontWeight: "800" },
-  promo: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    marginBottom: 20,
-    backgroundColor: colors.msGoldLight,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  promoTitle: { color: colors.foreground, fontWeight: "800", fontSize: 16 },
-  promoSub: { color: colors.mutedForeground, fontSize: 12, marginTop: 4 },
-  wasPrice: { color: colors.mutedForeground, fontSize: 12, textDecorationLine: "line-through" },
-  nowPrice: { color: colors.msGold, fontWeight: "800", fontSize: 22 },
-  planRow: { flexDirection: "row", gap: 12, marginBottom: 20 },
-  planCard: {
-    flex: 1,
-    borderRadius: radii.lg,
-    padding: 14,
-    alignItems: "center",
-    backgroundColor: colors.card,
-  },
-  planOn: {
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors.backgroundElevated,
-  },
-  planOff: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 10 },
-  pillGold: { backgroundColor: colors.msGoldLight, borderWidth: 1, borderColor: colors.border },
-  pillTxtGold: { fontSize: 8, fontWeight: "800", color: colors.msGold },
-  pillMuted: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  pillTxtMuted: { fontSize: 8, fontWeight: "800", color: colors.mutedForeground },
-  planPrice: { color: colors.foreground, fontWeight: "800", fontSize: 20 },
-  planLbl: { color: colors.mutedForeground, fontSize: 10, marginTop: 4 },
-  planHint: { color: colors.msGold, fontSize: 10, fontWeight: "800", marginTop: 6 },
-  planStrike: { textDecorationLine: "line-through", opacity: 0.55 },
-  featureBox: {
-    backgroundColor: colors.card,
-    borderRadius: radii.lg,
-    padding: 16,
-    marginBottom: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 14,
-  },
-  featureRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  featureIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceTint,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  featureTxt: { flex: 1, color: colors.foreground, fontSize: 13 },
-  primaryBtn: { borderRadius: radii.lg, overflow: "hidden", marginBottom: 12 },
-  primaryInner: {
+  rewardBanner: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 12,
-  },
-  primaryTxt: { color: "#fff", fontWeight: "800", fontSize: 13, flex: 1, textAlign: "center" },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: radii.lg,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 14,
+    zIndex: 1,
+    borderWidth: 2,
+    borderColor: colors.gold,
   },
-  secondaryTxt: { color: colors.mutedForeground, fontSize: 13 },
+  rewardText: {
+    color: colors.primary,
+    fontWeight: "800",
+    fontSize: 12,
+  },
+  body: { paddingTop: spacing.lg },
+  sectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: spacing.md,
+    marginTop: spacing.md,
+  },
+  sectionTitle: {
+    color: colors.foreground,
+    fontWeight: "800",
+    fontSize: 16,
+  },
+
+  // 特权列表
+  privilegeList: { gap: 10, marginBottom: 8 },
+  privilegeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+  },
+  privilegeIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  privilegeInfo: { flex: 1 },
+  privilegeTitle: {
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  privilegeDesc: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  // 卡片
+  challengeCard: {
+    borderRadius: radii.lg,
+    overflow: "hidden",
+    marginBottom: 12,
+    position: "relative",
+  },
+  challengeCardYear: {
+    marginBottom: 20,
+  },
+  challengeCardInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: spacing.lg,
+  },
+  challengeCardLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  challengeCardText: {},
+  challengeCardTitleWhite: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  challengeCardSubWhite: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 12,
+    marginTop: 2,
+  },
+  challengeCardRight: {
+    alignItems: "flex-end",
+  },
+  challengeCardPriceWhite: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "900",
+  },
+  challengeCardUnitWhite: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 12,
+  },
+  hotBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    backgroundColor: "#FFD700",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  hotBadgeText: {
+    color: colors.primary,
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  saveBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    backgroundColor: "#FFD700",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  saveBadgeText: {
+    color: colors.primary,
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  recommendedBadge: {
+    position: "absolute",
+    bottom: 8,
+    right: 8,
+    backgroundColor: "#fff",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  recommendedText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: "800",
+  },
+
+  // 用户反馈
+  testimonialCard: {
+    backgroundColor: "#fff",
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: 20,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+  },
+  testimonialHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  testimonialAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  testimonialAvatarText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  testimonialAvatarImage: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  testimonialInfo: { marginLeft: 12, flex: 1 },
+  testimonialName: {
+    color: colors.foreground,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  testimonialStars: { flexDirection: "row", gap: 2, marginTop: 2 },
+  participantTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  participantTagText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  testimonialText: {
+    color: colors.foreground,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+
+  secondaryBtn: {
+    alignItems: "center",
+    paddingVertical: 16,
+    borderRadius: radii.lg,
+    backgroundColor: "#fff",
+    borderWidth: 2,
+    borderColor: colors.gold,
+  },
+  secondaryTxt: {
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: "700",
+  },
 });
