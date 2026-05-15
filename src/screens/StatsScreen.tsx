@@ -22,9 +22,16 @@ import {
   Star,
   Heart,
   Moon,
-  Sparkles,
-  Award,
-  Crown,
+  Sun,
+  TrendingUp,
+  TrendingDown,
+  Battery,
+  AlertCircle,
+  Droplets,
+  Brain,
+  Wind,
+  Eye,
+  Activity,
 } from "lucide-react-native";
 import type { MainTabParamList } from "../navigation/types";
 import { colors } from "../theme/colors";
@@ -55,150 +62,6 @@ function formatClockLabel(t: string, locale: AppLocale): string {
   const suffix = h < 12 ? "AM" : "PM";
   return `${displayH}:${String(m).padStart(2, "0")} ${suffix}`;
 }
-
-// ── Particle burst effect ────────────────────────────────────────────────────
-const PARTICLE_COLORS = [
-  colors.luckyRed,
-  colors.gold,
-  colors.luckyOrange,
-  colors.luckyPink,
-  colors.luckyPurple,
-  "#FFD700",
-  "#FF6B6B",
-  "#FF4081",
-];
-
-interface Particle {
-  x: Animated.Value;
-  y: Animated.Value;
-  scale: Animated.Value;
-  opacity: Animated.Value;
-  rotation: Animated.Value;
-  color: string;
-  size: number;
-  delay: number;
-}
-
-function buildParticles(): Particle[] {
-  return Array.from({ length: 28 }, (_, i) => ({
-    x: new Animated.Value(0),
-    y: new Animated.Value(0),
-    scale: new Animated.Value(0),
-    opacity: new Animated.Value(1),
-    rotation: new Animated.Value(0),
-    color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
-    size: 6 + Math.random() * 8,
-    delay: Math.random() * 120,
-  }));
-}
-
-function ParticleBurst({ active, onDone }: { active: boolean; onDone: () => void }) {
-  const particles = useRef<Particle[]>(buildParticles()).current;
-  const animRef = useRef<Animated.CompositeAnimation | null>(null);
-
-  useEffect(() => {
-    if (!active) return;
-
-    particles.forEach((p) => {
-      p.x.setValue(0);
-      p.y.setValue(0);
-      p.scale.setValue(0);
-      p.opacity.setValue(1);
-      p.rotation.setValue(0);
-    });
-
-    animRef.current = Animated.parallel(
-      particles.map((p) =>
-        Animated.parallel([
-          Animated.sequence([
-            Animated.delay(p.delay),
-            Animated.parallel([
-              Animated.timing(p.x, {
-                toValue: (Math.random() - 0.5) * 300,
-                duration: 700,
-                easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
-              }),
-              Animated.timing(p.y, {
-                toValue: -(80 + Math.random() * 120),
-                duration: 700,
-                easing: Easing.out(Easing.quad),
-                useNativeDriver: true,
-              }),
-              Animated.timing(p.scale, {
-                toValue: 1,
-                duration: 300,
-                easing: Easing.out(Easing.back(2)),
-                useNativeDriver: true,
-              }),
-              Animated.timing(p.rotation, {
-                toValue: Math.random() * 720 - 360,
-                duration: 700,
-                useNativeDriver: true,
-              }),
-            ]),
-          ]),
-          Animated.sequence([
-            Animated.delay(p.delay + 300),
-            Animated.timing(p.opacity, {
-              toValue: 0,
-              duration: 400,
-              useNativeDriver: true,
-            }),
-          ]),
-        ])
-      )
-    );
-
-    animRef.current.start(() => {
-      setTimeout(onDone, 100);
-    });
-
-    return () => {
-      animRef.current?.stop();
-    };
-  }, [active]);
-
-  if (!active) return null;
-
-  return (
-    <View style={ParticleStyles.container} pointerEvents="none">
-      {particles.map((p, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            ParticleStyles.particle,
-            {
-              backgroundColor: p.color,
-              width: p.size,
-              height: p.size,
-              borderRadius: p.size / 2,
-              transform: [
-                { translateX: p.x },
-                { translateY: p.y },
-                { scale: p.scale },
-                { rotate: p.rotation.interpolate({ inputRange: [-360, 360], outputRange: ["-360deg", "360deg"] }) },
-              ],
-              opacity: p.opacity,
-            },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
-const ParticleStyles = StyleSheet.create({
-  container: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 100,
-  },
-  particle: {
-    position: "absolute",
-  },
-});
 
 // ── Sparkle star decorations ──────────────────────────────────────────────────
 function SparkleStar({ size, top, left, right, bottom, delay = 0 }: {
@@ -248,7 +111,7 @@ function SparkleStar({ size, top, left, right, bottom, delay = 0 }: {
         },
       ]}
     >
-      <Sparkles color={colors.gold} size={size} />
+      <Star color="#fff" size={size} fill="#FFD700" />
     </Animated.View>
   );
 }
@@ -257,382 +120,23 @@ const sparkleStyles = StyleSheet.create({
   star: { position: "absolute" },
 });
 
-// ── Hero big number ────────────────────────────────────────────────────────────
-function HeroBigNumber({ value, label, sub }: { value: string | number; label: string; sub?: string }) {
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.04, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
-
-  return (
-    <Animated.View style={[heroStyles.bigNumWrap, { transform: [{ scale: pulseAnim }] }]}>
-      <Text style={heroStyles.bigNum}>{value}</Text>
-      <Text style={heroStyles.bigNumLabel}>{label}</Text>
-      {sub && <Text style={heroStyles.bigNumSub}>{sub}</Text>}
-    </Animated.View>
-  );
-}
-
-const heroStyles = StyleSheet.create({
-  bigNumWrap: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bigNum: {
-    fontSize: 72,
-    fontWeight: "900",
-    color: "#fff",
-    textShadowColor: "rgba(0,0,0,0.25)",
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 6,
-    lineHeight: 80,
-  },
-  bigNumLabel: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "rgba(255,255,255,0.95)",
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  bigNumSub: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "rgba(255,255,255,0.75)",
-    marginTop: 2,
-  },
-});
-
-// ── Month mini calendar ───────────────────────────────────────────────────────
-
-function MiniCalendar({
-  checkins,
-  year,
-  month,
-  weekDays,
-  monthText,
-  checkinsCountLabel,
-}: {
-  checkins: string[];
-  year: number;
-  month: number;
-  weekDays: readonly string[];
-  monthText: string;
-  checkinsCountLabel: string;
-}) {
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDay = new Date(year, month, 1).getDay();
-  // getDay: 0=Sun, 1=Mon, ..., 6=Sat
-  // weekDays[0]=Mon, weekDays[6]=Sun
-  // If month starts on Sunday (firstDay=0), 1 lands in last column (Sun) with 0 empty cells.
-  // Otherwise, offset = firstDay - 1 (days before 1st in Mon-based grid).
-  const startOffset = firstDay === 0 ? 0 : firstDay - 1;
-  const CELL = Math.floor((SCREEN_W - 40 - 10) / 7);
-
-  const cells = Array.from({ length: Math.ceil((startOffset + daysInMonth) / 7) * 7 }, (_, i) => {
-    const d = i - startOffset + 1;
-    return d >= 1 && d <= daysInMonth ? d : null;
-  });
-
-  return (
-    <View style={miniCalStyles.root}>
-      <View style={miniCalStyles.header}>
-        <Text style={miniCalStyles.monthText}>{monthText}</Text>
-        <Text style={miniCalStyles.checkCount}>{checkinsCountLabel}</Text>
-      </View>
-      <View style={miniCalStyles.weekRow}>
-        {weekDays.map((d, i) => (
-          <Text key={d + i} style={miniCalStyles.weekText}>{d}</Text>
-        ))}
-      </View>
-      <View style={miniCalStyles.grid}>
-        {cells.map((day, i) => {
-          if (day === null) return <View key={`e${i}`} style={{ width: CELL, height: CELL }} />;
-          const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          const checked = checkins.includes(dateStr);
-          const isToday = dateStr === TODAY_STR;
-          return (
-            <View key={dateStr} style={{ width: CELL, height: CELL, alignItems: "center", justifyContent: "center" }}>
-              <View
-                style={[
-                  miniCalStyles.dayCircle,
-                  checked && miniCalStyles.dayCircleChecked,
-                  isToday && !checked && miniCalStyles.dayCircleToday,
-                ]}
-              >
-                {checked ? (
-                  <Check color="#fff" size={10} strokeWidth={3} />
-                ) : (
-                  <Text style={[miniCalStyles.dayNum, isToday && miniCalStyles.dayNumToday]}>{day}</Text>
-                )}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-const miniCalStyles = StyleSheet.create({
-  root: {
-    backgroundColor: "rgba(255,255,255,0.25)",
-    borderRadius: 20,
-    padding: 14,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.4)",
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  monthText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#fff",
-  },
-  checkCount: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.8)",
-    backgroundColor: "rgba(255,255,255,0.25)",
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 20,
-  },
-  weekRow: { flexDirection: "row", marginBottom: 6 },
-  weekText: {
-    width: Math.floor((SCREEN_W - 40 - 10) / 7),
-    fontSize: 10,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.7)",
-    textAlign: "center",
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap" },
-  dayCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.3)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  dayCircleChecked: {
-    backgroundColor: colors.gold,
-    borderColor: colors.goldDark,
-  },
-  dayCircleToday: {
-    borderColor: "#fff",
-    borderWidth: 2,
-  },
-  dayNum: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.8)" },
-  dayNumToday: { color: "#fff", fontWeight: "800" },
-});
-
-// ── MEGA check-in button ─────────────────────────────────────────────────────
-function MegaCheckinBtn({
-  checked,
-  onPress,
-  streak,
-  label,
-  doneLabel,
-  streakLineText,
-  streakHintText,
-}: {
-  checked: boolean;
-  onPress: () => void;
-  streak: number;
-  label: string;
-  doneLabel: string;
-  streakLineText: string;
-  streakHintText: string;
-}) {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const [burst, setBurst] = useState(false);
-  const wasChecked = useRef(checked);
-  const streakRef = useRef(streak);
-
-  useEffect(() => {
-    if (!wasChecked.current && checked) {
-      // Just checked! Big animation
-      Animated.sequence([
-        Animated.timing(scaleAnim, { toValue: 0.82, duration: 100, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1.15, friction: 3, tension: 150, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
-      ]).start();
-      Animated.timing(glowAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
-      setBurst(true);
-      streakRef.current = streak;
-    }
-    wasChecked.current = checked;
-  }, [checked]);
-
-  const btnScale = scaleAnim.interpolate({
-    inputRange: [0.8, 1],
-    outputRange: [0.8, 1],
-  });
-
-  return (
-    <View style={megaStyles.container}>
-      <ParticleBurst active={burst} onDone={() => setBurst(false)} />
-
-      <Animated.View style={[megaStyles.outer, { transform: [{ scale: btnScale }] }]}>
-        <LinearGradient
-          colors={checked ? ["#FFD700", "#FFA500", "#FF8C00"] : ["#FF1744", "#FF5722", "#FF9800"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={megaStyles.gradient}
-        >
-          {/* Glow overlay */}
-          <Animated.View
-            style={[
-              megaStyles.glow,
-              {
-                opacity: glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] }),
-              },
-            ]}
-          />
-
-          <Pressable onPress={onPress} disabled={checked} style={megaStyles.pressable}>
-            {checked ? (
-              <View style={megaStyles.doneContent}>
-                <View style={megaStyles.doneIconWrap}>
-                  <Check color="#fff" size={36} strokeWidth={3} />
-                </View>
-                <Text style={megaStyles.doneLabel}>{doneLabel}</Text>
-                {streak > 1 && (
-                  <View style={megaStyles.streakBadge}>
-                    <Flame color="#fff" size={14} />
-                    <Text style={megaStyles.streakText}>{streakLineText}</Text>
-                  </View>
-                )}
-              </View>
-            ) : (
-              <View style={megaStyles.readyContent}>
-                <Sparkles color="rgba(255,255,255,0.95)" size={32} />
-                <Text style={megaStyles.readyLabel}>{label}</Text>
-                {streak > 0 && (
-                  <View style={megaStyles.streakHint}>
-                    <Flame color="rgba(255,255,255,0.8)" size={12} />
-                    <Text style={megaStyles.streakHintText}>{streakHintText}</Text>
-                  </View>
-                )}
-              </View>
-            )}
-          </Pressable>
-        </LinearGradient>
-      </Animated.View>
-    </View>
-  );
-}
-
-const megaStyles = StyleSheet.create({
-  container: { position: "relative" },
-  outer: {
-    borderRadius: 28,
-    shadowColor: colors.luckyRed,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  gradient: { borderRadius: 28, overflow: "hidden" },
-  glow: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#fff",
-    borderRadius: 28,
-  },
-  pressable: { paddingVertical: 28, paddingHorizontal: 32, alignItems: "center" },
-  doneContent: { alignItems: "center", gap: 8 },
-  doneIconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.3)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.6)",
-  },
-  doneLabel: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "900",
-    textShadowColor: "rgba(0,0,0,0.2)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
-  },
-  streakBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(255,255,255,0.25)",
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginTop: 4,
-  },
-  streakText: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  readyContent: { alignItems: "center", gap: 8 },
-  readyLabel: {
-    color: "#fff",
-    fontSize: 22,
-    fontWeight: "900",
-    textShadowColor: "rgba(0,0,0,0.2)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
-  },
-  streakHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 20,
-  },
-  streakHintText: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-});
-
 // ── Sleep tracker ─────────────────────────────────────────────────────────────
 
 type SleepRecord = {
-  bedTime: string;  // "HH:mm"
-  wakeTime: string; // "HH:mm"
-  duration: number;  // hours
+  bedTime: string;
+  wakeTime: string;
+  duration: number;
 };
 
-const SLEEP_TIMES = Array.from({ length: 24 }, (_, i) =>
-  `${String(i).padStart(2, "0")}:00`
-);
 const SLEEP_TIMES_WITH_HALF = Array.from({ length: 48 }, (_, i) => {
   const h = Math.floor(i / 2);
   const m = i % 2 === 0 ? "00" : "30";
   return `${String(h).padStart(2, "0")}:${m}`;
 });
 
-/** 对齐到最近 30 分钟刻度（00 / 30），用于确认与打开弹窗时的兜底 */
 function snapToHalfHour(t: string): string {
   const parts = t.split(":").map(Number);
-  if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return "00:00";
+  if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return "22:00";
   const [h, m] = parts;
   const total = ((h % 24) * 60 + m + 24 * 60) % (24 * 60);
   const snapped = Math.round(total / 30) * 30;
@@ -648,105 +152,6 @@ function calcDuration(bedTime: string, wakeTime: string): number {
   let mins = (wh * 60 + wm) - (bh * 60 + bm);
   if (mins < 0) mins += 24 * 60;
   return Math.round((mins / 60) * 10) / 10;
-}
-
-// Scrollable time picker inside a modal-style bottom sheet row
-function TimePickerRow({
-  label,
-  value,
-  onChange,
-  icon,
-  accentColor,
-  locale,
-  editLabel,
-  pickerTitle,
-  pickerHint,
-  cancelLabel,
-  confirmLabel,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  icon: React.ReactNode;
-  accentColor: string;
-  locale: AppLocale;
-  editLabel: string;
-  pickerTitle: string;
-  pickerHint: string;
-  cancelLabel: string;
-  confirmLabel: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
-  const [pickerSession, setPickerSession] = useState(0);
-
-  const handleOpen = () => {
-    setDraft(snapToHalfHour(value));
-    setPickerSession((s) => s + 1);
-    setOpen(true);
-  };
-
-  const handleConfirm = () => {
-    onChange(snapToHalfHour(draft));
-    setOpen(false);
-  };
-
-  const handleDismiss = () => {
-    setOpen(false);
-  };
-
-  return (
-    <View style={sleepStyles.pickerRow}>
-      <View style={[sleepStyles.pickerIconWrap, { backgroundColor: accentColor + "18" }]}>
-        {icon}
-      </View>
-      <View style={sleepStyles.pickerLabelCol}>
-        <Text style={sleepStyles.pickerLabel}>{label}</Text>
-        <Text style={[sleepStyles.pickerValue, { color: accentColor }]}>{formatClockLabel(value, locale)}</Text>
-      </View>
-      <Pressable style={[sleepStyles.pickerBtn, { backgroundColor: accentColor }]} onPress={handleOpen}>
-        <Text style={sleepStyles.pickerBtnText}>{editLabel}</Text>
-      </Pressable>
-
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={handleDismiss}
-      >
-        <View style={sleepStyles.pickerModalRoot}>
-          <Pressable style={sleepStyles.pickerModalBackdrop} onPress={handleDismiss} />
-          <View style={sleepStyles.pickerSheetPanel}>
-            <View style={sleepStyles.pickerSheetHandle} />
-            <Text style={sleepStyles.pickerSheetTitle}>{pickerTitle}</Text>
-            <Text style={sleepStyles.pickerSheetHint}>{pickerHint}</Text>
-            <View style={sleepStyles.wheelPickerContainer}>
-              <WheelPicker
-                key={pickerSession}
-                data={SLEEP_TIMES_WITH_HALF}
-                selectedValue={draft}
-                onValueChange={setDraft}
-                accentColor={accentColor}
-                locale={locale}
-              />
-            </View>
-            <View style={sleepStyles.pickerSheetActions}>
-              <Pressable style={sleepStyles.pickerActionCancel} onPress={handleDismiss}>
-                <Text style={sleepStyles.pickerActionCancelText}>{cancelLabel}</Text>
-              </Pressable>
-              <Pressable
-                style={[sleepStyles.pickerActionConfirm, { backgroundColor: accentColor }]}
-                onPress={handleConfirm}
-              >
-                <Text style={sleepStyles.pickerActionConfirmText}>{confirmLabel}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
 }
 
 // Wheel Picker Component
@@ -765,7 +170,6 @@ function WheelPicker({
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const itemHeight = 44;
-  const visibleItems = 5;
 
   useEffect(() => {
     const index = data.indexOf(selectedValue);
@@ -779,14 +183,6 @@ function WheelPicker({
     onValueChange(data[clampedIndex]);
   };
 
-  const handleMomentumScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    applyOffsetY(event.nativeEvent.contentOffset.y);
-  };
-
-  const handleScrollEndDrag = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    applyOffsetY(event.nativeEvent.contentOffset.y);
-  };
-
   return (
     <View style={wheelStyles.container}>
       <View style={wheelStyles.selector} />
@@ -795,9 +191,9 @@ function WheelPicker({
         showsVerticalScrollIndicator={false}
         snapToInterval={itemHeight}
         decelerationRate="fast"
-        onMomentumScrollEnd={handleMomentumScrollEnd}
-        onScrollEndDrag={handleScrollEndDrag}
-        contentContainerStyle={{ paddingVertical: (visibleItems - 1) / 2 * itemHeight }}
+        onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => applyOffsetY(e.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={(e: NativeSyntheticEvent<NativeScrollEvent>) => applyOffsetY(e.nativeEvent.contentOffset.y)}
+        contentContainerStyle={{ paddingVertical: 2 * itemHeight }}
         scrollEventThrottle={16}
         overScrollMode="never"
         nestedScrollEnabled
@@ -855,217 +251,356 @@ const wheelStyles = StyleSheet.create({
   },
 });
 
-// Dynamic advice based on sleep duration
-type SleepAdviceKey = "amazing" | "great" | "good" | "ok" | "low" | "tooLow";
-const SLEEP_ADVICES_ZH: Record<SleepAdviceKey, string[]> = {
-  amazing: [
-    "睡眠超充足！大脑状态绝佳，今天冥想效果翻倍 🌟",
-    "这么长的睡眠！身体充满电，专注力爆棚 💫",
-    "完美休息！大脑正在最佳状态，乘胜追击 ✨",
-  ],
-  great: [
-    "睡得很好！大脑得到充分休息，今天适合深度冥想 🌙",
-    "睡眠充足！专注力在线，冥想效果会很好 💪",
-    "状态很棒！继续保持，今晚冥想效果翻倍 🧘",
-  ],
-  good: [
-    "睡眠不错！配合冥想，身心状态更平衡 ☯️",
-    "睡得还行！早起做几次深呼吸，开启美好一天 🌅",
-    "休息够了！今天的冥想会更有质量 🌿",
-  ],
-  ok: [
-    "睡眠稍少，今晚早点睡，明早冥想效果更好 💤",
-    "睡眠有点紧张？别忘了冥想能帮大脑恢复 🧘",
-    "今天状态一般般，试试深呼吸冥想提提神 🍃",
-  ],
-  low: [
-    "睡眠明显不足！今晚早点睡，睡前冥想帮助入睡 🌙",
-    "熬夜了？别慌，冥想能快速给大脑充电 ⚡",
-    "睡眠告急！今晚设个睡前冥想闹钟，助你好梦 💤",
-  ],
-  tooLow: [
-    "睡眠严重不足！今晚必须早睡，身体比什么都重要 ⚠️",
-    "熬太晚了！先补觉，冥想需要清醒的大脑 🛌",
-    "睡眠透支！再忙也要休息，健康是第一位的 🚨",
-  ],
-};
-
-const SLEEP_ADVICES_EN: Record<SleepAdviceKey, string[]> = {
-  amazing: [
-    "Sleep is amazing! Your brain is in top shape today 🌟",
-    "Fully recharged! Perfect for deep meditation sessions 💫",
-  ],
-  great: [
-    "Great sleep! Your focus is sharp today — ideal for meditation 🌙",
-    "Well rested! Carry that energy into your practice 💪",
-  ],
-  good: [
-    "Good sleep! Balance meditation with your routine ☯️",
-    "Decent rest. A morning breath session sets the right tone 🌅",
-  ],
-  ok: [
-    "A bit short on sleep. Evening meditation can help compensate 💤",
-    "Not enough rest? A short mindfulness session boosts focus 🧘",
-  ],
-  low: [
-    "Sleep deficit! Tonight — meditate before bed for better rest 🌙",
-    "Stay mindful despite the late night. Your practice still helps ⚡",
-  ],
-  tooLow: [
-    "Critical sleep deficit! Prioritize rest tonight — health first ⚠️",
-    "You've pushed too hard. Sleep is non-negotiable for your practice 🛌",
-  ],
-};
-
-function getSleepAdviceKey(duration: number): SleepAdviceKey {
-  if (duration >= 9) return "amazing";
-  if (duration >= 7.5) return "great";
-  if (duration >= 6) return "good";
-  if (duration >= 5) return "ok";
-  if (duration >= 3) return "low";
-  return "tooLow";
-}
-
-function getSleepAdvices(key: SleepAdviceKey, isZh: boolean): string[] {
-  const pool = isZh ? SLEEP_ADVICES_ZH[key] : SLEEP_ADVICES_EN[key];
-  return [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-}
-
-function DurationBadge({
-  duration,
-  t,
+// Time Picker Modal
+function TimePickerModal({
+  visible,
+  title,
+  value,
+  onChange,
+  onClose,
+  accentColor,
+  locale,
+  cancelLabel,
+  confirmLabel,
 }: {
-  duration: number;
-  t: StatsT;
+  visible: boolean;
+  title: string;
+  value: string;
+  onChange: (v: string) => void;
+  onClose: () => void;
+  accentColor: string;
+  locale: AppLocale;
+  cancelLabel: string;
+  confirmLabel: string;
 }) {
-  const color =
-    duration >= 7.5 ? colors.msSuccess :
-    duration >= 6 ? colors.gold :
-    duration >= 5 ? colors.luckyOrange :
-    colors.luckyRed;
+  const [draft, setDraft] = useState(snapToHalfHour(value));
 
-  const label =
-    duration >= 9 ? t.durationAmazing :
-    duration >= 7.5 ? t.durationGreat :
-    duration >= 6 ? t.durationGood :
-    duration >= 5 ? t.durationOk :
-    t.durationLow;
+  useEffect(() => {
+    if (visible) setDraft(snapToHalfHour(value));
+  }, [visible, value]);
 
-  const emoji =
-    duration >= 9 ? "🤩" :
-    duration >= 7.5 ? "😴" :
-    duration >= 6 ? "🙂" :
-    duration >= 5 ? "😓" :
-    "😫";
+  const handleConfirm = () => {
+    onChange(snapToHalfHour(draft));
+    onClose();
+  };
 
   return (
-    <Animated.View style={[sleepStyles.durationBadge, { backgroundColor: color + "18", borderColor: color }]}>
-      <Text style={sleepStyles.durationEmoji}>{emoji}</Text>
-      <Text style={[sleepStyles.durationNum, { color }]}>{duration}</Text>
-      <Text style={[sleepStyles.durationUnit, { color }]}>{t.hoursSleepUnit}</Text>
-      <View style={[sleepStyles.durationTag, { backgroundColor: color }]}>
-        <Text style={sleepStyles.durationTagText}>{label}</Text>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={tpModalStyles.root}>
+        <Pressable style={tpModalStyles.backdrop} onPress={onClose} />
+        <View style={tpModalStyles.sheet}>
+          <View style={tpModalStyles.handle} />
+          <Text style={tpModalStyles.title}>{title}</Text>
+          <View style={tpModalStyles.wheelWrap}>
+            <WheelPicker
+              data={SLEEP_TIMES_WITH_HALF}
+              selectedValue={draft}
+              onValueChange={setDraft}
+              accentColor={accentColor}
+              locale={locale}
+            />
+          </View>
+          <View style={tpModalStyles.actions}>
+            <Pressable style={tpModalStyles.cancelBtn} onPress={onClose}>
+              <Text style={tpModalStyles.cancelText}>{cancelLabel}</Text>
+            </Pressable>
+            <Pressable style={[tpModalStyles.confirmBtn, { backgroundColor: accentColor }]} onPress={handleConfirm}>
+              <Text style={tpModalStyles.confirmText}>{confirmLabel}</Text>
+            </Pressable>
+          </View>
+        </View>
       </View>
-    </Animated.View>
+    </Modal>
   );
 }
 
-function SleepCard({
-  record,
-  onChange,
-  locale,
-  t,
+const tpModalStyles = StyleSheet.create({
+  root: { flex: 1, justifyContent: "flex-end" },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 32,
+  },
+  handle: {
+    width: 36, height: 4, backgroundColor: "#E0E0E0", borderRadius: 2,
+    alignSelf: "center", marginTop: 10, marginBottom: 12,
+  },
+  title: {
+    fontSize: 15, fontWeight: "800", color: colors.foreground,
+    textAlign: "center", marginBottom: 10,
+  },
+  wheelWrap: { paddingHorizontal: 20 },
+  actions: {
+    flexDirection: "row", gap: 12, paddingHorizontal: 20,
+    marginTop: 4, paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(0,0,0,0.08)",
+  },
+  cancelBtn: {
+    flex: 1, paddingVertical: 14, borderRadius: 14,
+    backgroundColor: colors.surfaceMuted, alignItems: "center", justifyContent: "center",
+  },
+  cancelText: { fontSize: 16, fontWeight: "700", color: colors.foreground },
+  confirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  confirmText: { fontSize: 16, fontWeight: "800", color: "#fff" },
+});
+
+// ── Weekly bar chart ─────────────────────────────────────────────────────────
+
+function WeeklySleepChart({
+  sleepRecords,
+  weekDays,
+  avgLabel,
+  chartTitle,
+  trendGoodLabel,
+  trendNeedsWorkLabel,
 }: {
-  record: SleepRecord | null;
-  onChange: (r: SleepRecord) => void;
-  locale: AppLocale;
-  t: StatsT;
+  sleepRecords: Record<string, SleepRecord>;
+  weekDays: readonly string[];
+  avgLabel: string;
+  chartTitle: string;
+  trendGoodLabel: string;
+  trendNeedsWorkLabel: string;
 }) {
-  const bedTime = record?.bedTime ?? "23:00";
-  const wakeTime = record?.wakeTime ?? "07:00";
-  const duration = record?.duration ?? 0;
-  const hasData = record !== null;
-  const isZh = locale === "zh";
+  const days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(NOW);
+      d.setDate(d.getDate() - (6 - i));
+      return toDateStr(d);
+    });
+  }, []);
 
-  const adviceKey = hasData ? getSleepAdviceKey(duration) : "ok";
-  const advices = getSleepAdvices(adviceKey, isZh);
+  const maxDur = 10;
 
-  const setBed = (v: string) => {
-    const dur = calcDuration(v, wakeTime);
-    onChange({ bedTime: v, wakeTime, duration: dur });
-  };
-  const setWake = (v: string) => {
-    const dur = calcDuration(bedTime, v);
-    onChange({ bedTime, wakeTime: v, duration: dur });
-  };
+  const bars = days.map((dateStr: string) => {
+    const rec = sleepRecords[dateStr];
+    const dur = rec?.duration ?? 0;
+    const isToday = dateStr === TODAY_STR;
+    const color =
+      dur >= 7.5 ? colors.msSuccess :
+      dur >= 6 ? colors.gold :
+      dur >= 4 ? colors.luckyOrange :
+      dur > 0 ? colors.luckyRed :
+      "rgba(0,0,0,0.08)";
+    return { dateStr, dur, isToday, color };
+  });
 
-  const accentColor = colors.luckyPurple;
+  const avgDur = useMemo(() => {
+    const valid = bars.filter((b: { dur: number }) => b.dur > 0);
+    if (valid.length === 0) return 0;
+    return valid.reduce((a: number, b: { dur: number }) => a + b.dur, 0) / valid.length;
+  }, [bars]);
+
+  const barW = (SCREEN_W - 40 - 60) / 7;
 
   return (
-    <View style={sleepStyles.root}>
-      <View style={sleepStyles.header}>
-        <View style={[sleepStyles.headerIconWrap, { backgroundColor: accentColor + "18" }]}>
-          <Moon color={accentColor} size={22} />
-        </View>
+    <View style={chartStyles.root}>
+      <View style={chartStyles.header}>
         <View>
-          <Text style={sleepStyles.title}>{t.sleepTrackerTitle}</Text>
-          <Text style={sleepStyles.subtitle}>{t.sleepTrackerSub}</Text>
+          <Text style={chartStyles.title}>{chartTitle}</Text>
+          <Text style={chartStyles.avgLabel}>{avgLabel.replace("{h}", avgDur.toFixed(1))}</Text>
         </View>
+        {avgDur >= 7 ? (
+          <View style={chartStyles.trendBadgeGood}>
+            <TrendingUp color="#fff" size={12} />
+            <Text style={chartStyles.trendText}>{trendGoodLabel}</Text>
+          </View>
+        ) : (
+          <View style={chartStyles.trendBadgeWarn}>
+            <TrendingDown color="#fff" size={12} />
+            <Text style={chartStyles.trendText}>{trendNeedsWorkLabel}</Text>
+          </View>
+        )}
       </View>
 
-      <View style={sleepStyles.pickersRow}>
-        <TimePickerRow
-          label={t.sleepBedLabel}
-          value={bedTime}
-          onChange={setBed}
-          icon={<Moon color={colors.luckyPurple} size={16} />}
-          accentColor={colors.luckyPurple}
-          locale={locale}
-          editLabel={t.edit}
-          pickerTitle={t.pickerTitle}
-          pickerHint={t.pickerHint}
-          cancelLabel={t.pickerCancel}
-          confirmLabel={t.pickerConfirm}
-        />
-        <View style={sleepStyles.pickersDivider} />
-        <TimePickerRow
-          label={t.sleepWakeLabel}
-          value={wakeTime}
-          onChange={setWake}
-          icon={<Zap color={colors.gold} size={16} />}
-          accentColor={colors.gold}
-          locale={locale}
-          editLabel={t.edit}
-          pickerTitle={t.pickerTitle}
-          pickerHint={t.pickerHint}
-          cancelLabel={t.pickerCancel}
-          confirmLabel={t.pickerConfirm}
-        />
-      </View>
-
-      <DurationBadge duration={duration} t={t} />
-
-      {hasData && (
-        <View style={sleepStyles.advices}>
-          {advices.map((advice, i) => (
-            <View key={i} style={sleepStyles.adviceRow}>
-              <Text style={sleepStyles.adviceBullet}>💡</Text>
-              <Text style={sleepStyles.adviceText}>{advice}</Text>
+      {/* Bar chart */}
+      <View style={chartStyles.barsRow}>
+        {bars.map((bar, i) => {
+          const barH = bar.dur > 0 ? (bar.dur / maxDur) * 120 : 0;
+          return (
+            <View key={bar.dateStr} style={chartStyles.barCol}>
+              {/* Hour label */}
+              {bar.dur > 0 && (
+                <Text style={chartStyles.hourLabel}>{bar.dur.toFixed(1)}h</Text>
+              )}
+              {/* Bar */}
+              <View style={chartStyles.barTrack}>
+                <View
+                  style={[
+                    chartStyles.bar,
+                    {
+                      height: Math.max(barH, 4),
+                      backgroundColor: bar.color,
+                      borderRadius: bar.dur >= 7.5 ? 6 : bar.dur > 0 ? 4 : 2,
+                    },
+                  ]}
+                />
+              </View>
+              {/* Day label */}
+              <Text style={[chartStyles.dayLabel, bar.isToday && chartStyles.dayLabelToday]}>
+                {weekDays[i]}
+              </Text>
+              {/* Today dot */}
+              {bar.isToday && <View style={chartStyles.todayDot} />}
             </View>
-          ))}
-        </View>
-      )}
+          );
+        })}
+      </View>
 
-      {!hasData && (
-        <View style={sleepStyles.emptyHint}>
-          <Text style={sleepStyles.emptyHintText}>{t.sleepEmptyHint}</Text>
+      {/* Legend */}
+      <View style={chartStyles.legend}>
+        <View style={chartStyles.legendItem}>
+          <View style={[chartStyles.legendDot, { backgroundColor: colors.msSuccess }]} />
+          <Text style={chartStyles.legendText}>7.5h+</Text>
         </View>
-      )}
+        <View style={chartStyles.legendItem}>
+          <View style={[chartStyles.legendDot, { backgroundColor: colors.gold }]} />
+          <Text style={chartStyles.legendText}>6-7.5h</Text>
+        </View>
+        <View style={chartStyles.legendItem}>
+          <View style={[chartStyles.legendDot, { backgroundColor: colors.luckyOrange }]} />
+          <Text style={chartStyles.legendText}>4-6h</Text>
+        </View>
+        <View style={chartStyles.legendItem}>
+          <View style={[chartStyles.legendDot, { backgroundColor: colors.luckyRed }]} />
+          <Text style={chartStyles.legendText}>{"<4h"}</Text>
+        </View>
+      </View>
     </View>
   );
 }
 
-const sleepStyles = StyleSheet.create({
+const chartStyles = StyleSheet.create({
+  root: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+    shadowColor: colors.gold,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 16,
+  },
+  title: { fontSize: 16, fontWeight: "800", color: colors.foreground },
+  avgLabel: { fontSize: 12, fontWeight: "600", color: colors.mutedForeground, marginTop: 2 },
+  trendBadgeGood: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    backgroundColor: colors.msSuccess, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
+  },
+  trendBadgeWarn: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    backgroundColor: colors.luckyOrange, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
+  },
+  trendText: { color: "#fff", fontSize: 11, fontWeight: "800" },
+  barsRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    height: 150,
+    marginBottom: 8,
+  },
+  barCol: { alignItems: "center", flex: 1 },
+  hourLabel: { fontSize: 10, fontWeight: "700", color: colors.mutedForeground, marginBottom: 4 },
+  barTrack: {
+    height: 120,
+    justifyContent: "flex-end",
+    width: 28,
+  },
+  bar: { width: "100%", minHeight: 4 },
+  dayLabel: { fontSize: 11, fontWeight: "700", color: colors.mutedForeground, marginTop: 4 },
+  dayLabelToday: { color: colors.luckyPurple, fontWeight: "900" },
+  todayDot: {
+    width: 5, height: 5, borderRadius: 3,
+    backgroundColor: colors.luckyPurple, marginTop: 2,
+  },
+  legend: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(0,0,0,0.06)",
+  },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 10, fontWeight: "600", color: colors.mutedForeground },
+});
+
+// ── Sleep quality score card ─────────────────────────────────────────────────
+
+function SleepScoreCard({
+  sleepRecords,
+  qualityTitle,
+  avgLabel,
+  t,
+}: {
+  sleepRecords: Record<string, SleepRecord>;
+  qualityTitle: string;
+  avgLabel: string;
+  t: StatsT;
+}) {
+  const allSleep = useMemo(() => Object.values(sleepRecords), [sleepRecords]);
+  const avgDur = allSleep.length ? allSleep.reduce((a, b) => a + b.duration, 0) / allSleep.length : 0;
+
+  const score = useMemo(() => {
+    if (avgDur >= 8) return { num: 95, label: "Excellent", color: colors.msSuccess, grade: "A+" };
+    if (avgDur >= 7) return { num: 85, label: "Great", color: "#4CAF50", grade: "A" };
+    if (avgDur >= 6) return { num: 72, label: "Good", color: colors.gold, grade: "B" };
+    if (avgDur >= 5) return { num: 58, label: "Fair", color: colors.luckyOrange, grade: "C" };
+    if (avgDur >= 4) return { num: 40, label: "Poor", color: colors.luckyRed, grade: "D" };
+    return { num: 20, label: "Critical", color: "#B71C1C", grade: "F" };
+  }, [avgDur]);
+
+  const metrics = [
+    { icon: <Moon color={colors.luckyPurple} size={14} />, label: t.metricAvgDuration, value: `${avgDur.toFixed(1)}h`, good: avgDur >= 7 },
+    { icon: <Activity color={colors.luckyRed} size={14} />, label: t.metricWeekRecords, value: t.metricDaysCount.replace("{n}", String(allSleep.length)), good: allSleep.length >= 5 },
+    { icon: <Battery color={colors.msSuccess} size={14} />, label: t.metricRecommended, value: "7-9h", good: true },
+  ];
+
+  return (
+    <View style={scoreStyles.root}>
+      <View style={scoreStyles.header}>
+        <View style={[scoreStyles.headerIconWrap, { backgroundColor: score.color + "18" }]}>
+          <Moon color={score.color} size={18} />
+        </View>
+        <Text style={scoreStyles.title}>{qualityTitle}</Text>
+      </View>
+
+      <View style={scoreStyles.scoreRow}>
+        <View style={[scoreStyles.scoreCircle, { borderColor: score.color }]}>
+          <Text style={[scoreStyles.scoreNum, { color: score.color }]}>{score.num}</Text>
+          <Text style={[scoreStyles.scoreGrade, { color: score.color }]}>{score.grade}</Text>
+        </View>
+        <View style={scoreStyles.scoreMeta}>
+          <Text style={[scoreStyles.scoreLabel, { color: score.color }]}>{score.label}</Text>
+          <Text style={scoreStyles.avgText}>{avgLabel.replace("{h}", avgDur.toFixed(1))}</Text>
+        </View>
+      </View>
+
+      <View style={scoreStyles.metricsRow}>
+        {metrics.map((m, i) => (
+          <View key={i} style={scoreStyles.metricItem}>
+            {m.icon}
+            <Text style={scoreStyles.metricLabel}>{m.label}</Text>
+            <Text style={scoreStyles.metricValue}>{m.value}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const scoreStyles = StyleSheet.create({
   root: {
     backgroundColor: "#fff",
     borderRadius: 20,
@@ -1079,340 +614,283 @@ const sleepStyles = StyleSheet.create({
     elevation: 3,
     gap: 14,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 36, height: 36, borderRadius: 11,
+    alignItems: "center", justifyContent: "center",
   },
   title: { fontSize: 16, fontWeight: "800", color: colors.foreground },
-  subtitle: { fontSize: 11, fontWeight: "600", color: colors.mutedForeground, marginTop: 2 },
-
-  pickersRow: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 16,
-    padding: 14,
-    gap: 12,
+  scoreRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  scoreCircle: {
+    width: 80, height: 80, borderRadius: 40,
+    borderWidth: 4, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.03)",
   },
-  pickersDivider: {
-    height: 1,
-    backgroundColor: "rgba(0,0,0,0.06)",
-    marginHorizontal: -4,
-  },
-  pickerRow: {
+  scoreNum: { fontSize: 32, fontWeight: "900", lineHeight: 36 },
+  scoreGrade: { fontSize: 14, fontWeight: "800", marginTop: -2 },
+  scoreMeta: { flex: 1 },
+  scoreLabel: { fontSize: 20, fontWeight: "900" },
+  avgText: { fontSize: 12, fontWeight: "600", color: colors.mutedForeground, marginTop: 4 },
+  metricsRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    position: "relative",
-  },
-  pickerIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pickerLabelCol: { flex: 1 },
-  pickerLabel: { fontSize: 12, fontWeight: "600", color: colors.mutedForeground },
-  pickerValue: { fontSize: 15, fontWeight: "800", marginTop: 2 },
-  pickerBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-  },
-  pickerBtnText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-
-  pickerModalRoot: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  pickerModalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  pickerSheetPanel: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingBottom: 32,
-  },
-  pickerSheetHandle: {
-    width: 36,
-    height: 4,
-    backgroundColor: "#E0E0E0",
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 10,
-    marginBottom: 12,
-  },
-  pickerSheetTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: colors.foreground,
-    textAlign: "center",
-    marginBottom: 6,
-  },
-  pickerSheetHint: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.mutedForeground,
-    textAlign: "center",
-    marginBottom: 10,
-    paddingHorizontal: 16,
-  },
-  pickerSheetActions: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 20,
-    marginTop: 4,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.08)",
-  },
-  pickerActionCancel: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pickerActionCancelText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.foreground,
-  },
-  pickerActionConfirm: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pickerActionConfirmText: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#fff",
-  },
-  pickerScroll: { paddingHorizontal: 14, gap: 8, flexDirection: "row", paddingBottom: 8 },
-  pickerChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  pickerChipText: { fontSize: 13, fontWeight: "700", color: colors.foreground },
-
-  wheelPickerContainer: {
-    paddingHorizontal: 20,
-  },
-
-  durationBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 2,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  durationEmoji: { fontSize: 20 },
-  durationNum: { fontSize: 32, fontWeight: "900", lineHeight: 36 },
-  durationUnit: { fontSize: 13, fontWeight: "600", flex: 1 },
-  durationTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-  },
-  durationTagText: { color: "#fff", fontSize: 11, fontWeight: "800" },
-
-  advices: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: 14,
-    padding: 14,
-    gap: 10,
+    padding: 12,
+    gap: 0,
   },
-  adviceRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  adviceBullet: { fontSize: 14, marginTop: 1 },
-  adviceText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.foreground,
-    lineHeight: 20,
+  metricItem: {
+    flex: 1, alignItems: "center", gap: 4,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: "rgba(0,0,0,0.08)",
   },
-
-  emptyHint: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 14,
-    padding: 16,
-    alignItems: "center",
-  },
-  emptyHintText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.mutedForeground,
-    textAlign: "center",
-  },
+  metricLabel: { fontSize: 10, fontWeight: "600", color: colors.mutedForeground, marginTop: 2 },
+  metricValue: { fontSize: 14, fontWeight: "800", color: colors.foreground },
 });
 
-// ── Advice section ───────────────────────────────────────────────────────────
-const ADVICE_KEYS = [
-  "adviceGoodSleep",
-  "adviceLowSleep",
-  "adviceLongStreak",
-  "adviceBeforeBed",
-  "adviceMorningStart",
-  "adviceIrregularSleep",
-  "adviceHighFrequency",
-  "adviceNoSleepData",
-] as const;
-type AdviceKey = (typeof ADVICE_KEYS)[number];
+// ── Today's sleep input ───────────────────────────────────────────────────────
 
-const ZH_ADVICES: Record<AdviceKey, string[]> = {
-  adviceGoodSleep: [
-    "睡眠质量好，冥想效果翻倍！继续保持 🌟",
-    "好状态在等你！睡眠充足让大脑更敏锐 ✨",
-    "睡得好，专注力自然来！今天的你超棒 💫",
-  ],
-  adviceLowSleep: [
-    "睡眠有点少，今晚早点睡，明天冥想更专注 💤",
-    "试试比平时早30分钟入睡，状态会好很多 🌙",
-    "睡眠不足会影响专注，适当补觉很重要 😴",
-  ],
-  adviceLongStreak: [
-    "连续打卡太厉害了！专注力在悄悄提升 🧘",
-    "你就是自律达人！连续打卡是你的标签 🎖️",
-    "太牛了！坚持就是胜利，继续冲！ 🏆",
-  ],
-  adviceBeforeBed: [
-    "睡前冥想10分钟，提升睡眠深度，今晚试试 🌙",
-    "用冥想代替刷手机，帮助入睡更香 💤",
-    "安静的冥想让夜晚更安宁 ☯️",
-  ],
-  adviceMorningStart: [
-    "早起深呼吸5分钟，开启元气满满的一天 ☀️",
-    "清晨冥想，让一整天都充满能量 🌅",
-    "从呼吸开始，感受清晨的宁静 ✨",
-  ],
-  adviceIrregularSleep: [
-    "作息不规律会影响状态，固定时间睡起床更好 ⏰",
-    "让身体找到节律，睡眠质量会逐步提升 🕐",
-    "规律作息是健康的基础，从今天开始 🌿",
-  ],
-  adviceHighFrequency: [
-    "冥想频率很高！注意休息也是进步 👍",
-    "勤奋的你很棒，但别忘了适度放松 💪",
-    "高频率冥想很厉害！保持节奏最重要 🎯",
-  ],
-  adviceNoSleepData: [
-    "记录睡眠时长，获取专属建议 📊",
-    "开始记录睡眠，了解自己的状态 💡",
-    "点击上方记录睡眠，获取个性化小贴士 📝",
-  ],
-};
+function TodaySleepCard({
+  record,
+  onChange,
+  locale,
+  t,
+}: {
+  record: SleepRecord | null;
+  onChange: (r: SleepRecord) => void;
+  locale: AppLocale;
+  t: StatsT;
+}) {
+  const bedTime = record?.bedTime ?? "23:00";
+  const wakeTime = record?.wakeTime ?? "07:00";
+  const duration = record?.duration ?? calcDuration(bedTime, wakeTime);
+  const [bedPickerOpen, setBedPickerOpen] = useState(false);
+  const [wakePickerOpen, setWakePickerOpen] = useState(false);
 
-const EN_ADVICES: Record<AdviceKey, string[]> = {
-  adviceGoodSleep: [
-    "Great sleep boosts your meditation focus! Keep it up 🌟",
-    "You're doing amazing — sleep + mindfulness = power ✨",
-  ],
-  adviceLowSleep: [
-    "Try sleeping 30 min earlier for sharper morning sessions 💤",
-    "Sleep more tonight for better focus tomorrow 🌙",
-  ],
-  adviceLongStreak: [
-    "On fire! Your consistency is building real focus 🧘",
-    "You're a streak champion — keep the momentum! 🏆",
-  ],
-  adviceBeforeBed: [
-    "10-min meditation before bed deepens your rest 🌙",
-    "Swap screens for a breath session tonight 💤",
-  ],
-  adviceMorningStart: [
-    "5 deep breaths before getting up = a great start ☀️",
-    "Start your day with awareness — try it tomorrow 🌅",
-  ],
-  adviceIrregularSleep: [
-    "A regular sleep schedule helps your body thrive ⏰",
-    "Consistent bedtime = better rest quality 🕐",
-  ],
-  adviceHighFrequency: [
-    "High frequency is great — don't forget rest is progress 💪",
-    "Your dedication is real. Balance is key 🎯",
-  ],
-  adviceNoSleepData: [
-    "Log your sleep to get personalized tips 📊",
-    "Track sleep hours to unlock insights 💡",
-  ],
-};
+  const setBed = (v: string) => {
+    const dur = calcDuration(v, wakeTime);
+    onChange({ bedTime: v, wakeTime, duration: dur });
+  };
+  const setWake = (v: string) => {
+    const dur = calcDuration(bedTime, v);
+    onChange({ bedTime, wakeTime: v, duration: dur });
+  };
 
-function getAdvices(key: AdviceKey, isZh: boolean): string[] {
-  const pool = isZh ? ZH_ADVICES[key] : EN_ADVICES[key];
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, 3);
-}
+  const durColor =
+    duration >= 7.5 ? colors.msSuccess :
+    duration >= 6 ? colors.gold :
+    duration >= 5 ? colors.luckyOrange :
+    colors.luckyRed;
 
-function AdviceCard({ advice, index }: { advice: string; index: number }) {
-  const icons = [Flame, Star, Heart, Award, Crown, Zap];
-  const Icon = icons[index % icons.length];
+  const durLabel =
+    duration >= 7.5 ? t.durationAmazing :
+    duration >= 6 ? t.durationGood :
+    duration >= 5 ? t.durationOk :
+    t.durationLow;
 
   return (
-    <View style={adviceStyles.card}>
-      <View style={adviceStyles.iconWrap}>
-        <Icon color={colors.luckyRed} size={18} />
+    <View style={todayStyles.root}>
+      <View style={todayStyles.header}>
+        <View style={[todayStyles.headerIconWrap, { backgroundColor: colors.luckyPurple + "18" }]}>
+          <Sun color={colors.luckyPurple} size={18} />
+        </View>
+        <Text style={todayStyles.title}>{t.todaySleepTitle}</Text>
+        <View style={[todayStyles.durBadge, { backgroundColor: durColor + "18", borderColor: durColor }]}>
+          <Text style={[todayStyles.durBadgeText, { color: durColor }]}>{durLabel}</Text>
+        </View>
       </View>
-      <Text style={adviceStyles.text}>{advice}</Text>
+
+      <View style={todayStyles.row}>
+        {/* Bed time */}
+        <Pressable style={todayStyles.timeBlock} onPress={() => setBedPickerOpen(true)}>
+          <View style={[todayStyles.timeIconWrap, { backgroundColor: colors.luckyPurple + "18" }]}>
+            <Moon color={colors.luckyPurple} size={16} />
+          </View>
+          <Text style={todayStyles.timeLabel}>{t.sleepBedLabel}</Text>
+          <Text style={[todayStyles.timeValue, { color: colors.luckyPurple }]}>{formatClockLabel(bedTime, locale)}</Text>
+        </Pressable>
+
+        <View style={todayStyles.arrow}>
+          <Wind color={colors.mutedForeground} size={16} />
+        </View>
+
+        {/* Wake time */}
+        <Pressable style={todayStyles.timeBlock} onPress={() => setWakePickerOpen(true)}>
+          <View style={[todayStyles.timeIconWrap, { backgroundColor: colors.gold + "18" }]}>
+            <Sun color={colors.gold} size={16} />
+          </View>
+          <Text style={todayStyles.timeLabel}>{t.sleepWakeLabel}</Text>
+          <Text style={[todayStyles.timeValue, { color: colors.gold }]}>{formatClockLabel(wakeTime, locale)}</Text>
+        </Pressable>
+      </View>
+
+      {/* Duration display */}
+      <View style={todayStyles.durRow}>
+        <Battery color={durColor} size={18} />
+        <Text style={[todayStyles.durNum, { color: durColor }]}>{duration.toFixed(1)}</Text>
+        <Text style={todayStyles.durUnit}>{t.sleepHours}</Text>
+        {duration < 6 && (
+          <View style={todayStyles.warnRow}>
+            <AlertCircle color={colors.luckyRed} size={14} />
+            <Text style={todayStyles.warnText}>{t.sleepWarnRange}</Text>
+          </View>
+        )}
+      </View>
+
+      <TimePickerModal
+        visible={bedPickerOpen}
+        title={t.sleepBedLabel}
+        value={bedTime}
+        onChange={setBed}
+        onClose={() => setBedPickerOpen(false)}
+        accentColor={colors.luckyPurple}
+        locale={locale}
+        cancelLabel={t.pickerCancel}
+        confirmLabel={t.pickerConfirm}
+      />
+      <TimePickerModal
+        visible={wakePickerOpen}
+        title={t.sleepWakeLabel}
+        value={wakeTime}
+        onChange={setWake}
+        onClose={() => setWakePickerOpen(false)}
+        accentColor={colors.gold}
+        locale={locale}
+        cancelLabel={t.pickerCancel}
+        confirmLabel={t.pickerConfirm}
+      />
     </View>
   );
 }
 
-const adviceStyles = StyleSheet.create({
-  card: {
+const todayStyles = StyleSheet.create({
+  root: {
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 20,
+    padding: 16,
     borderWidth: 2,
     borderColor: colors.goldLight,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
     shadowColor: colors.gold,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
+    gap: 14,
   },
-  iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colors.luckyRed + "15",
-    alignItems: "center",
-    justifyContent: "center",
+  header: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerIconWrap: {
+    width: 36, height: 36, borderRadius: 11,
+    alignItems: "center", justifyContent: "center",
+  },
+  title: { fontSize: 16, fontWeight: "800", color: colors.foreground, flex: 1 },
+  durBadge: {
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
+    borderWidth: 1.5,
+  },
+  durBadgeText: { fontSize: 11, fontWeight: "800" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  timeBlock: {
+    flex: 1, backgroundColor: colors.surfaceMuted,
+    borderRadius: 14, padding: 12, alignItems: "center", gap: 4,
+  },
+  timeIconWrap: {
+    width: 32, height: 32, borderRadius: 9,
+    alignItems: "center", justifyContent: "center",
+  },
+  timeLabel: { fontSize: 10, fontWeight: "600", color: colors.mutedForeground },
+  timeValue: { fontSize: 16, fontWeight: "800" },
+  arrow: { paddingHorizontal: 4 },
+  durRow: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: colors.surfaceMuted, borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 10,
+  },
+  durNum: { fontSize: 28, fontWeight: "900" },
+  durUnit: { fontSize: 13, fontWeight: "600", color: colors.mutedForeground, flex: 1 },
+  warnRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  warnText: { fontSize: 11, fontWeight: "600", color: colors.luckyRed },
+});
+
+// ── Sleep tips ───────────────────────────────────────────────────────────────
+
+const SLEEP_TIPS_ZH = [
+  { icon: <Moon color={colors.luckyPurple} size={16} />, text: "固定作息时间，每天同一时间入睡和起床" },
+  { icon: <Brain color={colors.luckyRed} size={16} />, text: "睡前冥想10分钟，有效提升睡眠深度" },
+  { icon: <Eye color={colors.luckyOrange} size={16} />, text: "睡前30分钟远离手机屏幕，蓝光影响入睡" },
+  { icon: <Droplets color={colors.msViolet} size={16} />, text: "保持卧室温度在18-22°C，最适合睡眠" },
+  { icon: <Wind color={colors.msSuccess} size={16} />, text: "腹式呼吸4-7-8法则：吸气4秒，屏息7秒，呼气8秒" },
+  { icon: <Activity color={colors.gold} size={16} />, text: "白天适量运动，但避免睡前2小时剧烈运动" },
+];
+
+const SLEEP_TIPS_EN = [
+  { icon: <Moon color={colors.luckyPurple} size={16} />, text: "Keep a consistent sleep schedule daily" },
+  { icon: <Brain color={colors.luckyRed} size={16} />, text: "10-min meditation before bed deepens rest" },
+  { icon: <Eye color={colors.luckyOrange} size={16} />, text: "Avoid screens 30 min before sleep" },
+  { icon: <Droplets color={colors.msViolet} size={16} />, text: "Keep bedroom temp between 18-22°C" },
+  { icon: <Wind color={colors.msSuccess} size={16} />, text: "4-7-8 breathing: inhale 4s, hold 7s, exhale 8s" },
+  { icon: <Activity color={colors.gold} size={16} />, text: "Exercise regularly, but not within 2h of bed" },
+];
+
+function SleepTipsCard({ tipsTitle, isZh }: { tipsTitle: string; isZh: boolean }) {
+  const tips = isZh ? SLEEP_TIPS_ZH : SLEEP_TIPS_EN;
+
+  return (
+    <View style={tipsStyles.root}>
+      <View style={tipsStyles.header}>
+        <View style={[tipsStyles.headerIconWrap, { backgroundColor: colors.luckyOrange + "18" }]}>
+          <Star color={colors.luckyOrange} size={16} />
+        </View>
+        <Text style={tipsStyles.title}>{tipsTitle}</Text>
+      </View>
+      <View style={tipsStyles.list}>
+        {tips.map((tip, i) => (
+          <View key={i} style={tipsStyles.tipRow}>
+            <View style={tipsStyles.tipIcon}>{tip.icon}</View>
+            <Text style={tipsStyles.tipText}>{tip.text}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const tipsStyles = StyleSheet.create({
+  root: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+    shadowColor: colors.gold,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
+    gap: 12,
+  },
+  header: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerIconWrap: {
+    width: 36, height: 36, borderRadius: 11,
+    alignItems: "center", justifyContent: "center",
+  },
+  title: { fontSize: 16, fontWeight: "800", color: colors.foreground },
+  list: { gap: 10 },
+  tipRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  tipIcon: {
+    width: 32, height: 32, borderRadius: 9,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  text: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.foreground,
-    lineHeight: 20,
+  tipText: {
+    flex: 1, fontSize: 13, fontWeight: "600",
+    color: colors.foreground, lineHeight: 20,
   },
 });
 
 // ── Main screen ───────────────────────────────────────────────────────────────
-/** 未登录且无本地打卡时的演示数据：仅当天 1 条，避免持久化后每次进入都显示「14 天连打」。 */
-function buildMockCheckins(): string[] {
-  return [TODAY_STR];
-}
 
-function buildMockSleepRecords(): Record<string, { bedTime: string; wakeTime: string; duration: number }> {
-  const records: Record<string, { bedTime: string; wakeTime: string; duration: number }> = {};
+function buildMockSleepRecords(): Record<string, SleepRecord> {
+  const records: Record<string, SleepRecord> = {};
   const configs = [
     { bed: "23:00", wake: "06:30", dur: 7.5 },
     { bed: "00:00", wake: "06:30", dur: 6.5 },
@@ -1431,100 +909,36 @@ function buildMockSleepRecords(): Record<string, { bedTime: string; wakeTime: st
   return records;
 }
 
-function getAdviceKey(
-  checkins: string[],
-  sleepRecords: Record<string, { bedTime: string; wakeTime: string; duration: number }>,
-  streak: number
-): AdviceKey {
-  const allSleep = Object.values(sleepRecords);
-  const avgSleep = allSleep.length ? allSleep.reduce((a, b) => a + b.duration, 0) / allSleep.length : 0;
-
-  if (allSleep.length === 0) return "adviceNoSleepData";
-  if (streak >= 7) return "adviceLongStreak";
-  if (avgSleep > 8) return "adviceGoodSleep";
-  if (avgSleep < 6) return "adviceLowSleep";
-  const others: AdviceKey[] = ["adviceBeforeBed", "adviceMorningStart", "adviceIrregularSleep", "adviceHighFrequency"];
-  return others[Math.floor(Math.random() * others.length)];
-}
-
 export default function StatsScreen() {
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const { locale, stats: t } = useLocale();
   const { user, ready: sessionReady } = useSession();
-  const isZh = locale === "zh";
+  const isZh = locale === "zh"; // sleep tips list only
 
-  const [checkins, setCheckins] = useState<string[]>([]);
-  const [sleepRecords, setSleepRecords] = useState<Record<string, { bedTime: string; wakeTime: string; duration: number }>>({});
+  const [sleepRecords, setSleepRecords] = useState<Record<string, SleepRecord>>({});
   const [loaded, setLoaded] = useState(false);
 
-  const checkedToday = checkins.includes(TODAY_STR);
-
-  const streak = useMemo(() => {
-    if (checkins.length === 0) return 0;
-    const sorted = [...checkins].sort().reverse();
-    let count = 0;
-    const cur = new Date();
-    for (const d of sorted) {
-      if (d === toDateStr(cur)) {
-        count++;
-        cur.setDate(cur.getDate() - 1);
-      } else break;
-    }
-    return count;
-  }, [checkins]);
-
   const todaySleepRecord = sleepRecords[TODAY_STR] ?? null;
-
-  const adviceKey = useMemo(
-    () => getAdviceKey(checkins, sleepRecords, streak),
-    [checkins, sleepRecords, streak]
-  );
-
-  const advices = useMemo(() => getAdvices(adviceKey, isZh), [adviceKey, isZh]);
-
-  const miniCalMonthText = useMemo(() => {
-    if (locale === "zh") return `${NOW.getFullYear()}年${NOW.getMonth() + 1}月`;
-    return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
-      new Date(NOW.getFullYear(), NOW.getMonth()),
-    );
-  }, [locale]);
-
-  const miniCalCheckinsLabel = useMemo(
-    () => t.miniCalCheckins.replace("{n}", String(checkins.length)),
-    [t, checkins.length],
-  );
 
   useEffect(() => {
     if (!sessionReady) return;
     setLoaded(false);
 
     const load = async () => {
-      const [savedCheckins, savedSleep] = await Promise.all([
-        storage.getCheckins(),
-        storage.getSleepRecords(),
-      ]);
+      const savedSleep = await storage.getSleepRecords();
       const signedIn = user !== null;
-
-      let initCheckins: string[];
-      let initSleep: Record<string, { bedTime: string; wakeTime: string; duration: number }>;
+      let initSleep: Record<string, SleepRecord>;
 
       if (signedIn) {
-        initCheckins = savedCheckins.length > 0 ? savedCheckins : [];
         initSleep = Object.keys(savedSleep).length > 0 ? savedSleep : {};
       } else {
-        initCheckins = savedCheckins.length > 0 ? savedCheckins : buildMockCheckins();
-        initSleep =
-          Object.keys(savedSleep).length > 0 ? savedSleep : buildMockSleepRecords();
+        initSleep = Object.keys(savedSleep).length > 0 ? savedSleep : buildMockSleepRecords();
       }
 
-      if (!signedIn && savedCheckins.length === 0) {
-        await storage.setCheckins(initCheckins);
-      }
       if (!signedIn && Object.keys(savedSleep).length === 0) {
         await storage.setItem(STORAGE_KEYS.SLEEP_RECORDS, JSON.stringify(initSleep));
       }
 
-      setCheckins(initCheckins);
       setSleepRecords(initSleep);
       setLoaded(true);
     };
@@ -1532,13 +946,8 @@ export default function StatsScreen() {
     void load();
   }, [sessionReady, user?.email]);
 
-  const handleCheckin = useCallback(async () => {
-    await storage.addCheckin(TODAY_STR);
-    setCheckins((prev) => (prev.includes(TODAY_STR) ? prev : [...prev, TODAY_STR].sort()));
-  }, []);
-
   const handleSleepChange = useCallback(
-    async (record: { bedTime: string; wakeTime: string; duration: number }) => {
+    async (record: SleepRecord) => {
       const updated = { ...sleepRecords, [TODAY_STR]: record };
       setSleepRecords(updated);
       await storage.setSleepRecord(TODAY_STR, record);
@@ -1549,22 +958,21 @@ export default function StatsScreen() {
   if (!loaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <LinearGradient colors={["#FF6B6B", "#FF8E53", "#FFB347"]} style={{ flex: 1 }} />
+        <LinearGradient colors={["#1a1040", "#2d1b69", "#4a2c9a"]} style={{ flex: 1 }} />
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Decorative background */}
       <View style={bgStyles.decorBg} />
 
-      {/* Sparkle stars */}
-      <SparkleStar size={18} top={120} left={30} delay={0} />
-      <SparkleStar size={14} top={200} right={20} delay={500} />
-      <SparkleStar size={20} top={380} left={15} delay={1000} />
-      <SparkleStar size={12} top={500} right={40} delay={300} />
-      <SparkleStar size={16} top={680} left={60} delay={800} />
+      {/* Decorative stars */}
+      <SparkleStar size={16} top={80} left={20} delay={0} />
+      <SparkleStar size={12} top={160} right={30} delay={400} />
+      <SparkleStar size={18} top={300} left={10} delay={800} />
+      <SparkleStar size={10} top={450} right={50} delay={300} />
+      <SparkleStar size={14} top={600} left={40} delay={600} />
 
       <ScrollView
         contentContainerStyle={scrollStyles.content}
@@ -1572,108 +980,78 @@ export default function StatsScreen() {
       >
         {/* ── HERO SECTION ── */}
         <LinearGradient
-          colors={["#FF1744", "#FF5722", "#FF9800", "#FFB347"]}
+          colors={["#1a1040", "#2d1b69", "#4a2c9a", "#6b3fa0"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={heroSectionStyles.gradient}
+          style={heroStyles.gradient}
         >
-          {/* Decorative circles */}
-          <View style={heroSectionStyles.decorCircle1} />
-          <View style={heroSectionStyles.decorCircle2} />
+          <View style={heroStyles.decorCircle1} />
+          <View style={heroStyles.decorCircle2} />
 
           {/* Header */}
-          <View style={heroSectionStyles.headerRow}>
-            <View style={heroSectionStyles.appTag}>
-              <Sparkles color="#fff" size={10} />
-              <Text style={heroSectionStyles.appTagText}>MindStake</Text>
+          <View style={heroStyles.headerRow}>
+            <View style={heroStyles.appTag}>
+              <Moon color="#fff" size={12} />
+              <Text style={heroStyles.appTagText}>Sleep Optimization</Text>
             </View>
           </View>
 
-          {/* Big stats */}
-          <View style={heroSectionStyles.statsRow}>
-            <View style={heroSectionStyles.statItem}>
-              <Text style={heroSectionStyles.statNum}>{checkins.length}</Text>
-              <Text style={heroSectionStyles.statLabel}>{t.heroTotalCheckins}</Text>
+          {/* Big sleep score */}
+          <View style={heroStyles.sleepHero}>
+            <View style={heroStyles.sleepIconWrap}>
+              <Moon color="#fff" size={32} />
             </View>
-            <View style={heroSectionStyles.statDivider} />
-            <View style={heroSectionStyles.statItem}>
-              <HeroBigNumber value={streak} label={streak >= 7 ? t.heroStreakLegend : t.heroStreakNormal} />
-            </View>
-          </View>
-
-          {/* CTA tagline */}
-          <View style={heroSectionStyles.taglineRow}>
-            {streak >= 3 ? (
-              <View style={heroSectionStyles.taglinePill}>
-                <Flame color="#fff" size={12} />
-                <Text style={heroSectionStyles.taglineText}>
-                  {streak >= 7 ? t.heroFlameTag7 : t.heroFlameTag.replace("{n}", String(streak))}
-                </Text>
-              </View>
-            ) : (
-              <View style={[heroSectionStyles.taglinePill, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
-                <Zap color="#fff" size={12} />
-                <Text style={heroSectionStyles.taglineText}>{t.heroTaglineCalm}</Text>
-              </View>
-            )}
-          </View>
-
-          {/* Mini calendar */}
-          <View style={{ paddingHorizontal: 20, marginTop: 16, marginBottom: 8 }}>
-            <MiniCalendar
-              checkins={checkins}
-              year={NOW.getFullYear()}
-              month={NOW.getMonth()}
-              weekDays={t.dayShort}
-              monthText={miniCalMonthText}
-              checkinsCountLabel={miniCalCheckinsLabel}
-            />
+            <Text style={heroStyles.sleepTitle}>{t.sleepHeroTitle}</Text>
+            <Text style={heroStyles.sleepSub}>{t.sleepHeroSub}</Text>
           </View>
         </LinearGradient>
 
-        {/* ── BODY SECTION ── */}
+        {/* ── BODY ── */}
         <View style={bodyStyles.body}>
-          {/* MEGA check-in button */}
+          {/* Today's sleep input */}
           <View style={bodyStyles.sectionLabel}>
-            <View style={bodyStyles.sectionDot} />
-            <Text style={bodyStyles.sectionLabelText}>
-              {checkedToday ? t.checkinSectionDone : t.checkinSectionPending}
-            </Text>
-          </View>
-          <MegaCheckinBtn
-            checked={checkedToday}
-            onPress={handleCheckin}
-            streak={streak}
-            label={t.checkinBtn}
-            doneLabel={t.checkinDone}
-            streakLineText={t.megaStreakLine.replace("{n}", String(streak))}
-            streakHintText={t.megaStreakHint.replace("{n}", String(streak))}
-          />
-
-          {/* Sleep tracker */}
-          <View style={[bodyStyles.sectionLabel, { marginTop: 20 }]}>
             <View style={[bodyStyles.sectionDot, { backgroundColor: colors.luckyPurple }]} />
-            <Text style={bodyStyles.sectionLabelText}>{t.sleepTrackerTitle}</Text>
-            <Text style={bodyStyles.sectionLabelSub}>{t.sleepTrackerAux}</Text>
+            <Text style={bodyStyles.sectionLabelText}>{t.sectionLogToday}</Text>
           </View>
-          <SleepCard
+          <TodaySleepCard
             record={todaySleepRecord}
             onChange={handleSleepChange}
             locale={locale}
             t={t}
           />
 
-          {/* Advice section */}
+          {/* Weekly chart */}
+          <View style={[bodyStyles.sectionLabel, { marginTop: 20 }]}>
+            <View style={[bodyStyles.sectionDot, { backgroundColor: colors.gold }]} />
+            <Text style={bodyStyles.sectionLabelText}>{t.sectionWeeklyTrend}</Text>
+          </View>
+          <WeeklySleepChart
+            sleepRecords={sleepRecords}
+            weekDays={t.dayShort}
+            avgLabel={t.avgSleep}
+            chartTitle={t.weeklySleepTitle}
+            trendGoodLabel={t.trendGood}
+            trendNeedsWorkLabel={t.trendNeedsWork}
+          />
+
+          {/* Sleep quality score */}
+          <View style={[bodyStyles.sectionLabel, { marginTop: 20 }]}>
+            <View style={[bodyStyles.sectionDot, { backgroundColor: colors.msSuccess }]} />
+            <Text style={bodyStyles.sectionLabelText}>{t.sectionSleepScore}</Text>
+          </View>
+          <SleepScoreCard
+            sleepRecords={sleepRecords}
+            qualityTitle={t.qualityScoreTitle}
+            avgLabel={t.avgSleep}
+            t={t}
+          />
+
+          {/* Sleep tips */}
           <View style={[bodyStyles.sectionLabel, { marginTop: 20 }]}>
             <View style={[bodyStyles.sectionDot, { backgroundColor: colors.luckyOrange }]} />
-            <Text style={bodyStyles.sectionLabelText}>{t.adviceSectionTitle}</Text>
+            <Text style={bodyStyles.sectionLabelText}>{t.sectionSleepTips}</Text>
           </View>
-          <View style={{ gap: 10 }}>
-            {advices.map((advice, i) => (
-              <AdviceCard key={i} advice={advice} index={i} />
-            ))}
-          </View>
-
+          <SleepTipsCard tipsTitle={t.tipsCardTitle} isZh={isZh} />
         </View>
       </ScrollView>
     </View>
@@ -1689,146 +1067,81 @@ const bgStyles = StyleSheet.create({
 });
 
 const scrollStyles = StyleSheet.create({
-  content: { paddingBottom: 40 },
+  content: { paddingBottom: 100 },
 });
 
-const heroSectionStyles = StyleSheet.create({
+const heroStyles = StyleSheet.create({
   gradient: {
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
     overflow: "hidden",
     paddingTop: 52,
-    paddingBottom: 24,
+    paddingBottom: 32,
   },
   decorCircle1: {
     position: "absolute",
-    top: -60,
-    right: -60,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    top: -80, right: -80,
+    width: 240, height: 240,
+    borderRadius: 120,
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
   decorCircle2: {
     position: "absolute",
-    bottom: -40,
-    left: -40,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    bottom: -60, left: -60,
+    width: 200, height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(255,255,255,0.04)",
   },
   headerRow: {
     paddingHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 24,
   },
   appTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
   },
-  appTagText: {
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  statsRow: {
-    flexDirection: "row",
+  appTagText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  sleepHero: {
     alignItems: "center",
-    justifyContent: "center",
     paddingHorizontal: 20,
-    gap: 0,
+    gap: 8,
   },
-  statItem: { alignItems: "center", flex: 1 },
-  statNum: {
-    fontSize: 56,
-    fontWeight: "900",
+  sleepIconWrap: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.3)",
+    marginBottom: 4,
+  },
+  sleepTitle: {
+    fontSize: 28, fontWeight: "900",
     color: "#fff",
-    textShadowColor: "rgba(0,0,0,0.2)",
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 5,
+    textShadowColor: "rgba(0,0,0,0.3)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
-  statLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.85)",
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 2,
-    height: 60,
-    backgroundColor: "rgba(255,255,255,0.3)",
-    borderRadius: 1,
-    marginHorizontal: 8,
-  },
-  taglineRow: {
-    paddingHorizontal: 20,
-    marginTop: 12,
-    flexDirection: "row",
-    justifyContent: "center",
-  },
-  taglinePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255,200,0,0.35)",
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  taglineText: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "800",
+  sleepSub: {
+    fontSize: 13, fontWeight: "600",
+    color: "rgba(255,255,255,0.75)",
+    textAlign: "center",
+    lineHeight: 20,
+    paddingHorizontal: 16,
   },
 });
 
 const bodyStyles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 24, gap: 0 },
+  body: { paddingHorizontal: 20, paddingTop: 24 },
   sectionLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 12,
+    flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12,
   },
   sectionDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.luckyRed,
+    width: 8, height: 8, borderRadius: 4,
+    backgroundColor: colors.luckyPurple,
   },
   sectionLabelText: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: colors.foreground,
+    fontSize: 15, fontWeight: "800", color: colors.foreground,
   },
-  sectionLabelSub: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.mutedForeground,
-  },
-  cta: {
-    marginTop: 28,
-    borderRadius: 18,
-    overflow: "hidden",
-    shadowColor: colors.luckyOrange,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  ctaInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-  },
-  ctaText: { color: "#fff", fontWeight: "800", fontSize: 15 },
 });

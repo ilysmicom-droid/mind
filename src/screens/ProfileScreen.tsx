@@ -1,44 +1,122 @@
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import { View, Text, Pressable, StyleSheet, ScrollView, Alert } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
-  Bell,
-  Shield,
-  HelpCircle,
   Languages,
-  ChevronRight,
   User,
   Sparkles,
   Flame,
-  LogIn,
-  UserPlus,
+  ChevronRight,
+  Trash2,
+  HelpCircle,
+  FileText,
+  Shield,
+  ListChecks,
+  Lock,
+  Info,
   LogOut,
 } from "lucide-react-native";
 import { colors } from "../theme/colors";
 import { gradients, radii } from "../theme/tokens";
 import { useLocale } from "../i18n/LocaleContext";
+import { authStrings } from "../i18n/strings";
 import { useSession } from "../context/SessionContext";
-import type { MainTabParamList } from "../navigation/types";
-import type { RootStackParamList } from "../navigation/types";
+import type { MainTabParamList, PolicyDocumentKind, RootStackParamList } from "../navigation/types";
 
 export default function ProfileScreen() {
   const { locale, toggleLocale, profile: t } = useLocale();
-  const { user, isVIP, isParticipant, logout, ready } = useSession();
+  const auth = authStrings[locale];
+  const { user, isVIP, isParticipant, logout, challengeProgress, ready, devFactoryReset } = useSession();
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const rootNav = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
 
+  // Best streak: compute from checkIns
+  const totalCheckins = challengeProgress.checkIns.length;
+  const currentStreak = challengeProgress.currentDay;
+
   const displayName = user
-    ? user.nickname?.trim() || user.email || t.userName
+    ? user.isGuest
+      ? `${t.deviceUserTitle} #${user.deviceId}`
+      : (user.nickname?.trim() || user.email || t.deviceUserTitle)
     : "";
-  const displayEmail = user?.email;
+
+  const emailLine = user?.isGuest
+    ? t.emailUnbound
+    : user?.email
+      ? t.emailBound.replace("{email}", user.email)
+      : "";
+
+  const confirmClearData = () => {
+    Alert.alert(t.clearDataConfirmTitle, t.clearDataConfirmMessage, [
+      { text: t.cancel, style: "cancel" },
+      {
+        text: t.clearDataConfirmBtn,
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+        },
+      },
+    ]);
+  };
+
+  const confirmClearCache = () => {
+    Alert.alert(t.cacheClearTitle, t.cacheClearMessage, [
+      { text: t.cancel, style: "cancel" },
+      {
+        text: t.cacheClearBtn,
+        onPress: () => {
+          Alert.alert(t.cacheClearDoneTitle, t.cacheClearDoneBody);
+        },
+      },
+    ]);
+  };
 
   const confirmLogout = () => {
     Alert.alert(t.logoutTitle, t.logoutMessage, [
       { text: t.cancel, style: "cancel" },
-      { text: t.logoutConfirm, style: "destructive", onPress: () => void logout() },
+      {
+        text: t.logoutConfirm,
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+        },
+      },
+    ]);
+  };
+
+  const isSignedIn = Boolean(user && !user.isGuest);
+
+  const goPolicy = (kind: PolicyDocumentKind) => {
+    rootNav?.navigate("PolicyDocument", { kind });
+  };
+
+  const DEV_VERSION_TAPS = 7;
+  const DEV_VERSION_WINDOW_MS = 600;
+  const devVersionTapRef = useRef({ count: 0, lastAt: 0 });
+
+  const onVersionPress = () => {
+    const now = Date.now();
+    if (now - devVersionTapRef.current.lastAt > DEV_VERSION_WINDOW_MS) {
+      devVersionTapRef.current.count = 0;
+    }
+    devVersionTapRef.current.lastAt = now;
+    devVersionTapRef.current.count += 1;
+    if (devVersionTapRef.current.count < DEV_VERSION_TAPS) return;
+    devVersionTapRef.current.count = 0;
+    Alert.alert(t.devResetTitle, t.devResetMessage, [
+      { text: t.cancel, style: "cancel" },
+      {
+        text: t.devResetConfirm,
+        style: "destructive",
+        onPress: async () => {
+          await devFactoryReset();
+          Alert.alert(t.devResetDoneTitle, t.devResetDoneBody);
+        },
+      },
     ]);
   };
 
@@ -49,8 +127,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <LinearGradient colors={[...gradients.heroStrip]} style={StyleSheet.absoluteFill} />
-          
-          {/* 装饰性元素 */}
+
           <View style={styles.headerDecor}>
             <Text style={styles.headerDecorEmoji}>{isVIP ? "👑" : "✨"}</Text>
             <Text style={styles.headerDecorText}>
@@ -58,140 +135,84 @@ export default function ProfileScreen() {
             </Text>
             <Text style={styles.headerDecorEmoji}>✨</Text>
           </View>
-          
+
           <Text style={styles.headerTitle}>{t.headerHomeTitle}</Text>
           <Text style={styles.headerSub}>{t.headerHomeSub}</Text>
 
-          {user ? (
-            <View style={styles.userCard}>
-              <View style={styles.avatarWrap}>
-                <View style={styles.avatar}>
-                  <User color="#fff" size={30} />
+          {/* User card */}
+          <View style={styles.userCard}>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatar}>
+                <User color="#fff" size={30} />
+              </View>
+              {isParticipant ? (
+                <View style={styles.participantRing}>
+                  <Flame color={colors.gold} size={12} />
                 </View>
+              ) : null}
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.userNameRow}>
+                <Text style={styles.userName} numberOfLines={1}>{displayName}</Text>
                 {isParticipant ? (
-                  <View style={styles.participantRing}>
-                    <Flame color={colors.gold} size={12} />
+                  <View style={styles.participantBadge}>
+                    <Flame color="#fff" size={10} fill="#fff" />
+                    <Text style={styles.participantBadgeText}>{t.participantLabel}</Text>
                   </View>
                 ) : null}
               </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.userNameRow}>
-                  <Text style={styles.userName}>{displayName}</Text>
-                  {isParticipant ? (
-                    <View style={styles.participantBadge}>
-                      <Flame color="#fff" size={10} fill="#fff" />
-                      <Text style={styles.participantBadgeText}>{t.participantLabel}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                {displayEmail ? <Text style={styles.userEmail}>{displayEmail}</Text> : null}
-                <View style={styles.luckyRow}>
-                  <Text style={styles.luckyEmoji}>🍀</Text>
-                  <Text style={styles.luckyText}>{t.luckyLine}</Text>
-                </View>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.guestCard}>
-              <LinearGradient
-                colors={[colors.goldLight, colors.surfaceTint, "#fff"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.guestIconWrap}>
-                <LinearGradient colors={[...gradients.primary]} style={styles.guestIconGradient}>
-                  <User color="#fff" size={28} />
-                </LinearGradient>
-              </View>
-              <Text style={styles.guestTitle}>{t.guestTitle}</Text>
-              <Text style={styles.guestSubtitle}>{t.guestSubtitle}</Text>
-              <View style={styles.guestActions}>
+              <Text style={styles.emailLine} numberOfLines={1}>{emailLine}</Text>
+
+              {/* Bind email — only shown when guest */}
+              {user?.isGuest ? (
                 <Pressable
-                  style={({ pressed }) => [styles.guestBtnPrimary, pressed && { opacity: 0.92 }]}
+                  style={({ pressed }) => [styles.bindEmailLink, pressed && { opacity: 0.7 }]}
+                  onPress={() => rootNav?.navigate("BindEmail")}
+                >
+                  <Text style={styles.bindEmailLinkText}>
+                    {t.bindEmail} ↗
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {user?.isGuest ? (
+                <Pressable
+                  style={({ pressed }) => [styles.loginHintLink, pressed && { opacity: 0.5 }]}
                   onPress={() => rootNav?.navigate("Login")}
+                  hitSlop={8}
                 >
-                  <LinearGradient colors={[...gradients.primary]} style={styles.guestBtnPrimaryInner}>
-                    <LogIn color="#fff" size={18} />
-                    <Text style={styles.guestBtnPrimaryText}>{t.login}</Text>
-                  </LinearGradient>
+                  <Text style={styles.loginHintText}>{auth.linkToLogin}</Text>
                 </Pressable>
-                <Pressable
-                  style={({ pressed }) => [styles.guestBtnOutline, pressed && { opacity: 0.92 }]}
-                  onPress={() => rootNav?.navigate("Register")}
-                >
-                  <UserPlus color={colors.primary} size={18} />
-                  <Text style={styles.guestBtnOutlineText}>{t.register}</Text>
-                </Pressable>
+              ) : null}
+
+              <View style={styles.luckyRow}>
+                <Text style={styles.luckyEmoji}>🍀</Text>
+                <Text style={styles.luckyText}>{t.luckyLine}</Text>
               </View>
             </View>
-          )}
+          </View>
+
+          {/* Stats row */}
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{totalCheckins}</Text>
+              <Text style={styles.statLabel}>{t.totalCheckins}</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{currentStreak}{t.daysUnit}</Text>
+              <Text style={styles.statLabel}>{t.bestStreak}</Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.body}>
-          {user ? (
-            <>
-              <Text style={styles.sectionLabel}>👤 {t.sectionAccount}</Text>
-              <View style={styles.authSignedIn}>
-                <Text style={styles.vipHint}>{isVIP ? t.vipOn : t.vipOff}</Text>
-                <Pressable
-                  style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.9 }]}
-                  onPress={confirmLogout}
-                >
-                  <LogOut color={colors.primary} size={18} />
-                  <Text style={styles.logoutBtnText}>{t.logoutTitle}</Text>
-                </Pressable>
-              </View>
-            </>
-          ) : null}
-
-          <Text style={styles.sectionLabel}>⚙️ {t.sectionSettings}</Text>
-          <ProfileRow
-            icon={<Bell color="#fff" size={20} />}
-            iconBg={colors.primary}
-            title={t.notifications}
-            onPress={() => rootNav?.navigate("Notifications")}
-          />
-          <ProfileRow
-            icon={<Shield color="#fff" size={20} />}
-            iconBg={colors.luckyPurple}
-            title={t.privacy}
-            onPress={() => rootNav?.navigate("Privacy")}
-          />
-          <ProfileRow
-            icon={<HelpCircle color="#fff" size={20} />}
-            iconBg={colors.gold}
-            title={t.help}
-            onPress={() => rootNav?.navigate("Help")}
-          />
-
-          <Text style={[styles.sectionLabel, { marginTop: 22 }]}>{t.sectionLanguage}</Text>
-          <View style={styles.langCard}>
-            <View style={styles.langRow}>
-              <View style={styles.langIconWrap}>
-                <Languages color="#fff" size={20} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.langTitle}>{t.languageHint}</Text>
-                <Text style={styles.langCurrent}>
-                  {locale === "en" ? t.languageEnglish : t.languageChinese}
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              style={({ pressed }) => [styles.langBtn, pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] }]}
-              onPress={toggleLocale}
-            >
-              <LinearGradient colors={[...gradients.primary]} style={styles.langBtnInner}>
-                <Sparkles color="#fff" size={16} />
-                <Text style={styles.langBtnText}>
-                  {locale === "en" ? t.btnToZh : t.btnToEn}
-                </Text>
-              </LinearGradient>
-            </Pressable>
+          {/* VIP hint */}
+          <View style={styles.vipHintRow}>
+            <Text style={styles.vipHint}>{isVIP ? t.vipStatusOn : t.vipStatusOff}</Text>
           </View>
 
-          {/* 挑战权益卡片 */}
+          {/* Challenge card */}
           <View style={styles.challengeCard}>
             <LinearGradient colors={[colors.gold, colors.goldLight]} style={styles.challengeCardInner}>
               <View style={styles.challengeCardLeft}>
@@ -210,39 +231,142 @@ export default function ProfileScreen() {
                 onPress={() => rootNav?.navigate("Upgrade")}
                 disabled={isParticipant}
               >
-                <Text style={styles.challengeCardBtnText}>{isParticipant ? t.challengeBtnJoined : t.challengeBtnJoin}</Text>
+                <Text style={styles.challengeCardBtnText}>
+                  {isParticipant ? t.challengeBtnJoined : t.challengeBtnJoin}
+                </Text>
               </Pressable>
             </LinearGradient>
           </View>
 
-          <Text style={styles.version}>
-            {t.version} 1.0.0 ✨
-          </Text>
+          {/* Language — compact row */}
+          <Text style={styles.sectionLabel}>{t.sectionLanguage}</Text>
+          <View style={styles.langCard}>
+            <View style={styles.langRowCompact}>
+              <View style={styles.langIconWrap}>
+                <Languages color="#fff" size={20} />
+              </View>
+              <View style={styles.langTextCol}>
+                <Text style={styles.langTitle}>{t.languageHint}</Text>
+                <Text style={styles.langCurrent}>
+                  {locale === "en" ? t.languageEnglish : t.languageChinese}
+                </Text>
+              </View>
+              <Pressable
+                style={({ pressed }) => [styles.langSwitchBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+                onPress={toggleLocale}
+              >
+                <LinearGradient colors={[...gradients.primary]} style={styles.langSwitchInner}>
+                  <Sparkles color="#fff" size={14} />
+                  <Text style={styles.langSwitchText} numberOfLines={1}>
+                    {locale === "en" ? t.btnToZh : t.btnToEn}
+                  </Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* More services */}
+          <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>{t.sectionMore}</Text>
+          <View style={styles.menuGroup}>
+            <MenuRow
+              icon={<Trash2 color={colors.primary} size={20} />}
+              iconBg={colors.msDangerLight}
+              title={t.rowClearCache}
+              onPress={confirmClearCache}
+            />
+            <MenuRow
+              icon={<HelpCircle color="#fff" size={20} />}
+              iconBg={colors.primary}
+              title={t.rowHelpFeedback}
+              onPress={() => rootNav?.navigate("Help")}
+            />
+            <MenuRow
+              icon={<FileText color="#fff" size={20} />}
+              iconBg={colors.gold}
+              title={t.rowUserAgreement}
+              onPress={() => goPolicy("userAgreement")}
+            />
+            <MenuRow
+              icon={<Shield color="#fff" size={20} />}
+              iconBg={colors.luckyPurple}
+              title={t.rowPrivacyCollect}
+              onPress={() => goPolicy("privacyCollect")}
+            />
+            <MenuRow
+              icon={<ListChecks color="#fff" size={20} />}
+              iconBg={colors.msSuccess}
+              title={t.rowPersonalInfoList}
+              onPress={() => goPolicy("personalInfoList")}
+            />
+            <MenuRow
+              icon={<Lock color="#fff" size={20} />}
+              iconBg={colors.foreground}
+              title={t.rowSecurityTerms}
+              onPress={() => goPolicy("securityTerms")}
+            />
+            <MenuRow
+              icon={<Info color="#fff" size={20} />}
+              iconBg={colors.goldDark}
+              title={t.rowAbout}
+              onPress={() => rootNav?.navigate("About")}
+              isLast={!isSignedIn}
+            />
+            {isSignedIn ? (
+              <MenuRow
+                icon={<LogOut color={colors.primary} size={20} />}
+                iconBg={colors.msDangerLight}
+                title={t.logoutTitle}
+                onPress={confirmLogout}
+                isLast
+              />
+            ) : null}
+          </View>
+
+          {/* Clear account data */}
+          {/* <Pressable
+            style={({ pressed }) => [styles.clearDataBtn, pressed && { opacity: 0.7 }]}
+            onPress={confirmClearData}
+          >
+            <Text style={styles.clearDataBtnText}>{t.clearData}</Text>
+          </Pressable> */}
+
+          <Pressable
+            onPress={onVersionPress}
+            hitSlop={{ top: 14, bottom: 14, left: 40, right: 40 }}
+            style={({ pressed }) => [styles.versionPress, pressed && { opacity: 0.75 }]}
+          >
+            <Text style={styles.version}>{t.version} 1.0.0 ✨</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function ProfileRow({
+function MenuRow({
   icon,
   iconBg,
   title,
   onPress,
+  isLast,
 }: {
   icon: ReactNode;
   iconBg: string;
   title: string;
-  onPress?: () => void;
+  onPress: () => void;
+  isLast?: boolean;
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+      style={({ pressed }) => [
+        styles.menuRow,
+        !isLast ? styles.menuRowBorder : null,
+        pressed && { opacity: 0.88 },
+      ]}
       onPress={onPress}
-      disabled={!onPress}
     >
-      <View style={[styles.rowIcon, { backgroundColor: iconBg }]}>{icon}</View>
-      <Text style={styles.rowTitle}>{title}</Text>
+      <View style={[styles.menuIconWrap, { backgroundColor: iconBg }]}>{icon}</View>
+      <Text style={styles.menuTitle}>{title}</Text>
       <ChevronRight color={colors.gold} size={20} />
     </Pressable>
   );
@@ -274,7 +398,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
-  headerTitle: { color: "#fff", fontWeight: "800", fontSize: 22, zIndex: 1, textShadowColor: "rgba(0,0,0,0.2)", textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 },
+  headerTitle: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 22,
+    zIndex: 1,
+    textShadowColor: "rgba(0,0,0,0.2)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
   headerSub: {
     color: "rgba(255,255,255,0.85)",
     fontSize: 13,
@@ -285,7 +417,7 @@ const styles = StyleSheet.create({
   },
   userCard: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 16,
     backgroundColor: "#fff",
     borderRadius: 20,
@@ -299,9 +431,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  avatarWrap: {
-    position: "relative",
-  },
+  avatarWrap: { position: "relative" },
   avatar: {
     width: 64,
     height: 64,
@@ -337,133 +467,42 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   participantBadgeText: { color: "#fff", fontSize: 9, fontWeight: "800" },
-  userEmail: { color: colors.mutedForeground, fontSize: 13, marginTop: 4 },
+  emailLine: { color: colors.mutedForeground, fontSize: 13, marginTop: 4 },
+  bindEmailLink: { marginTop: 6, alignSelf: "flex-start" },
+  bindEmailLinkText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  loginHintLink: { marginTop: 2, alignSelf: "flex-end" },
+  loginHintText: {
+    color: colors.mutedForeground,
+    fontSize: 10,
+    fontWeight: "400",
+    opacity: 0.55,
+  },
   luckyRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   luckyEmoji: { fontSize: 14 },
   luckyText: { color: colors.goldDark, fontSize: 11, fontWeight: "600" },
-  guestCard: {
-    borderRadius: 22,
-    paddingVertical: 22,
-    paddingHorizontal: 20,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "rgba(255,184,0,0.45)",
-    zIndex: 1,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  guestIconWrap: { alignSelf: "center", marginBottom: 14 },
-  guestIconGradient: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.9)",
-    shadowColor: colors.gold,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  guestTitle: {
-    color: colors.foreground,
-    fontSize: 19,
-    fontWeight: "800",
-    textAlign: "center",
-    letterSpacing: 0.2,
-  },
-  guestSubtitle: {
-    color: colors.mutedForeground,
-    fontSize: 14,
-    fontWeight: "600",
-    textAlign: "center",
-    lineHeight: 21,
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  guestActions: { marginTop: 18, gap: 10 },
-  guestBtnPrimary: { borderRadius: 16, overflow: "hidden" },
-  guestBtnPrimaryInner: {
+  statsRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
-  },
-  guestBtnPrimaryText: { color: "#fff", fontWeight: "800", fontSize: 16 },
-  guestBtnOutline: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.92)",
-    borderWidth: 2,
-    borderColor: colors.goldLight,
-  },
-  guestBtnOutlineText: { color: colors.primary, fontWeight: "800", fontSize: 16 },
-  body: { paddingHorizontal: 20, paddingTop: 22 },
-  sectionLabel: {
-    color: colors.foreground,
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 10,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    backgroundColor: "#fff",
+    marginTop: 16,
+    backgroundColor: "rgba(255,255,255,0.18)",
     borderRadius: 16,
     paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginBottom: 10,
-    borderWidth: 2,
-    borderColor: colors.goldLight,
+    paddingHorizontal: 24,
+    zIndex: 1,
   },
-  rowIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowTitle: { flex: 1, color: colors.foreground, fontSize: 15, fontWeight: "700" },
-  langCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 2,
-    borderColor: colors.goldLight,
-  },
-  langRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 },
-  langIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.gold,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  langTitle: { color: colors.foreground, fontSize: 15, fontWeight: "700" },
-  langCurrent: { color: colors.mutedForeground, fontSize: 13, marginTop: 2 },
-  langBtn: { borderRadius: 14, overflow: "hidden" },
-  langBtnInner: { 
-    flexDirection: "row", 
-    alignItems: "center", 
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14 
-  },
-  langBtnText: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  statItem: { flex: 1, alignItems: "center" },
+  statDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.35)" },
+  statValue: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  statLabel: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontWeight: "600", marginTop: 2 },
+  body: { paddingHorizontal: 20, paddingTop: 22 },
+  vipHintRow: { marginBottom: 10 },
+  vipHint: { color: colors.mutedForeground, fontSize: 13, fontWeight: "600" },
   challengeCard: {
-    marginTop: 20,
+    marginBottom: 22,
     borderRadius: 18,
     overflow: "hidden",
     shadowColor: colors.gold,
@@ -489,25 +528,90 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   challengeCardBtnText: { color: colors.primary, fontWeight: "800", fontSize: 13 },
-  authSignedIn: { marginBottom: 8, gap: 10 },
-  vipHint: { color: colors.mutedForeground, fontSize: 13, fontWeight: "600" },
-  logoutBtn: {
+  sectionLabel: {
+    color: colors.foreground,
+    fontSize: 12,
+    fontWeight: "800",
+    marginBottom: 10,
+    letterSpacing: 0.3,
+  },
+  sectionLabelSpaced: { marginTop: 6 },
+  langCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+    marginBottom: 20,
+  },
+  langRowCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  langIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.gold,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  langTextCol: { flex: 1, minWidth: 0 },
+  langTitle: { color: colors.foreground, fontSize: 15, fontWeight: "700" },
+  langCurrent: { color: colors.mutedForeground, fontSize: 12, marginTop: 2, fontWeight: "600" },
+  langSwitchBtn: {
+    borderRadius: 14,
+    overflow: "hidden",
+    maxWidth: "42%",
+    flexShrink: 0,
+  },
+  langSwitchInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  langSwitchText: { color: "#fff", fontWeight: "800", fontSize: 12 },
+  menuGroup: {
     backgroundColor: "#fff",
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderRadius: 18,
     borderWidth: 2,
     borderColor: colors.goldLight,
+    overflow: "hidden",
+    marginBottom: 18,
   },
-  logoutBtnText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
+  menuRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    backgroundColor: "#fff",
+  },
+  menuRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+  },
+  menuIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuTitle: { flex: 1, color: colors.foreground, fontSize: 15, fontWeight: "700" },
+  clearDataBtn: { marginTop: 8, alignItems: "center" },
+  clearDataBtnText: { color: colors.mutedForeground, fontSize: 12, fontWeight: "500" },
+  versionPress: { alignItems: "center", paddingVertical: 10 },
   version: {
     textAlign: "center",
     color: colors.mutedForeground,
     fontSize: 12,
-    marginTop: 24,
+    marginTop: 8,
     fontWeight: "600",
   },
 });

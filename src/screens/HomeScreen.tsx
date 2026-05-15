@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   Animated,
   Dimensions,
   Image,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -17,17 +20,20 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bell,
+  Check,
   CheckCircle2,
   ChevronRight,
   HeartPulse,
   LockKeyhole,
   Moon,
+  PlusCircle,
   ShieldCheck,
   Sparkles,
   Star,
   Sunrise,
   Trophy,
   Wind,
+  X,
 } from "lucide-react-native";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import { useSession } from "../context/SessionContext";
@@ -36,11 +42,11 @@ import { useLocale } from "../i18n/LocaleContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CONTENT_MAX_WIDTH = Math.min(SCREEN_WIDTH, 440);
-const APP_ICON = require("../../assets/icon.png");
 
 const palette = {
   ink: "#17211E",
   softInk: "#5D7068",
+  softGray: "#EFF2F0",
   mint: "#58D6B3",
   mintDark: "#11A984",
   sky: "#5BC7F2",
@@ -97,6 +103,17 @@ const copy = {
     meditate: "Start today's meditation",
     stats: "View stats",
     vip: "VIP health track active",
+    todayTask: "Today's mission",
+    meditate15: "Meditate for 15 minutes",
+    checkIn: "Check in",
+    checkInDone: "Checked in",
+    prizeDetail: "Complete 30 days to unlock",
+    makeUpCard: "Make-up card",
+    makeUpTitle: "Make-up Card",
+    makeUpOwned: "You have {n} make-up card(s)",
+    makeUpOwnedZero: "No make-up cards",
+    makeUpBuy: "Buy Make-up Card",
+    makeUpTip: "Price increases with more purchases",
   },
   zh: {
     greeting: "正念健康挑战",
@@ -141,6 +158,17 @@ const copy = {
     meditate: "开始今日冥想",
     stats: "查看统计",
     vip: "VIP 健康计划已开启",
+    todayTask: "今日任务",
+    meditate15: "冥想 15 分钟",
+    checkIn: "立即打卡",
+    checkInDone: "已打卡",
+    prizeDetail: "完成30天解锁奖金",
+    makeUpCard: "补签卡",
+    makeUpTitle: "补签卡",
+    makeUpOwned: "您拥有 {n} 张补签卡",
+    makeUpOwnedZero: "暂无补签卡",
+    makeUpBuy: "购买补签卡",
+    makeUpTip: "购买次数越多价格越高",
   },
 } as const;
 
@@ -164,15 +192,391 @@ function checkinStreakFromDates(checkins: string[]): number {
   return streak;
 }
 
+function StatsModal({
+  visible,
+  onClose,
+  checkIns,
+  totalDays,
+  currentDay,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  checkIns: string[];
+  totalDays: number;
+  currentDay: number;
+}) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  const firstDayOfMonth = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const checkedSet = new Set(checkIns);
+
+  const weekDays = ["S", "M", "T", "W", "T", "F", "S"];
+  const monthNames = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDayOfMonth; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const completedDays = checkIns.length;
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={statsModal.overlay} onPress={onClose} activeOpacity={1}>
+        <Pressable style={statsModal.sheet} onPress={e => e.stopPropagation()}>
+          {/* Header */}
+          <View style={statsModal.header}>
+            <View>
+              <Text style={statsModal.title}>统计</Text>
+              <Text style={statsModal.subtitle}>{monthNames[month]} {year}</Text>
+            </View>
+            <Pressable style={statsModal.closeBtn} onPress={onClose}>
+              <X color={palette.ink} size={18} />
+            </Pressable>
+          </View>
+
+          {/* Summary row */}
+          <View style={statsModal.summaryRow}>
+            <View style={statsModal.statBox}>
+              <Text style={statsModal.statNum}>{completedDays}</Text>
+              <Text style={statsModal.statLabel}>已打卡</Text>
+            </View>
+            <View style={statsModal.statBox}>
+              <Text style={statsModal.statNum}>{currentDay}</Text>
+              <Text style={statsModal.statLabel}>进行中</Text>
+            </View>
+            <View style={statsModal.statBox}>
+              <Text style={statsModal.statNum}>{totalDays}</Text>
+              <Text style={statsModal.statLabel}>总天数</Text>
+            </View>
+          </View>
+
+          {/* Calendar grid */}
+          <View style={statsModal.calGrid}>
+            {weekDays.map((d, i) => (
+              <Text key={i} style={statsModal.calWeekDay}>{d}</Text>
+            ))}
+            {cells.map((day, i) => {
+              if (day === null) return <View key={`empty-${i}`} />;
+              const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              const done = checkedSet.has(dateStr);
+              return (
+                <View key={day} style={statsModal.calCell}>
+                  <View style={[statsModal.calBadge, done ? statsModal.calBadgeDone : statsModal.calBadgeMiss]}>
+                    {done ? (
+                      <Check color="#FFFFFF" size={12} />
+                    ) : (
+                      <X color="#FFFFFF" size={12} />
+                    )}
+                  </View>
+                  <Text style={[statsModal.calDayNum, done && statsModal.calDayNumDone]}>{day}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </Pressable>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+function MakeUpCardModal({
+  visible,
+  onClose,
+  count,
+  onBuy,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  count: number;
+  onBuy: () => void;
+}) {
+  const purchaseCount = Math.min(count, 2);
+  const prices = ["$0.99", "$1.99", "$2.99"];
+  const price = prices[purchaseCount] ?? "$2.99";
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={makeUpModal.overlay} onPress={onClose} activeOpacity={1}>
+        <Pressable style={makeUpModal.sheet} onPress={(e) => e.stopPropagation()}>
+          {/* Header */}
+          <View style={makeUpModal.header}>
+            <Text style={makeUpModal.title}>补签卡</Text>
+            <Pressable style={makeUpModal.closeBtn} onPress={onClose}>
+              <X color={palette.ink} size={18} />
+            </Pressable>
+          </View>
+
+          {/* Card count */}
+          <View style={makeUpModal.cardRow}>
+            <Image
+              source={require("../../assets/bqk.png")}
+              style={makeUpModal.cardImg}
+              resizeMode="contain"
+            />
+            <View style={makeUpModal.cardInfo}>
+              <Text style={makeUpModal.cardLabel}>补签卡</Text>
+              <Text style={makeUpModal.cardCount}>
+                {count > 0 ? `您拥有 ${count} 张` : "暂无补签卡"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Buy button */}
+          <Pressable style={makeUpModal.buyButton} onPress={onBuy}>
+            <LinearGradient colors={["#FF6B8A", "#FF4081"]} style={StyleSheet.absoluteFill} />
+            <PlusCircle color="#FFFFFF" size={20} />
+            <Text style={makeUpModal.buyButtonText}>购买补签卡</Text>
+            <View style={makeUpModal.buyBadge}>
+              <Text style={makeUpModal.buyBadgeText}>{price}</Text>
+            </View>
+          </Pressable>
+
+          {/* Tip */}
+          <Text style={makeUpModal.tip}>购买次数越多价格越高</Text>
+        </Pressable>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+const makeUpModal = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  sheet: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 28,
+    padding: 24,
+    width: "100%",
+    maxWidth: 340,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.25,
+    shadowRadius: 32,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: palette.ink,
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: palette.softGray,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: palette.softGray,
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 20,
+    gap: 14,
+  },
+  cardImg: {
+    width: 52,
+    height: 52,
+  },
+  cardInfo: {
+    flex: 1,
+  },
+  cardLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: palette.softInk,
+  },
+  cardCount: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: palette.ink,
+    marginTop: 4,
+  },
+  buyButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 8,
+    overflow: "hidden",
+    shadowColor: "#FF3366",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+  },
+  buyButtonText: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "900",
+  },
+  buyBadge: {
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  buyBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+  tip: {
+    fontSize: 12,
+    color: palette.softInk,
+    textAlign: "center",
+    marginTop: 12,
+    fontWeight: "600",
+  },
+});
+
+const statsModal = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  sheet: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 28,
+    padding: 24,
+    width: "100%",
+    maxWidth: 360,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.25,
+    shadowRadius: 32,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 20,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: palette.ink,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: palette.softInk,
+    marginTop: 3,
+    fontWeight: "600",
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: palette.softGray,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 24,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: palette.softGray,
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  statNum: {
+    fontSize: 28,
+    fontWeight: "900",
+    color: palette.mintDark,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: palette.softInk,
+    fontWeight: "700",
+    marginTop: 2,
+  },
+  calGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  calWeekDay: {
+    width: `${100 / 7}%`,
+    textAlign: "center",
+    fontSize: 12,
+    fontWeight: "800",
+    color: palette.softInk,
+    paddingVertical: 6,
+  },
+  calCell: {
+    width: `${100 / 7}%`,
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  calBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  calBadgeDone: {
+    backgroundColor: palette.mintDark,
+  },
+  calBadgeMiss: {
+    backgroundColor: "rgba(23, 33, 30, 0.15)",
+  },
+  calDayNum: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: palette.softInk,
+  },
+  calDayNumDone: {
+    color: palette.mintDark,
+    fontWeight: "800",
+  },
+  calCheckWrap: {
+    position: "absolute",
+    top: -2,
+    right: 2,
+  },
+});
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const rootNav = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-  const { user, isParticipant, isVIP, challengeProgress, setParticipant } = useSession();
+  const { isParticipant, isVIP, challengeProgress, setParticipant, setChallengeProgress } = useSession();
   const { locale } = useLocale();
   const [streak, setStreak] = useState(0);
   const [buttonPulse] = useState(() => new Animated.Value(1));
-  const [bubbleFloat] = useState(() => new Animated.Value(0));
+  const [bubbleA] = useState(() => new Animated.Value(0));
+  const [bubbleB] = useState(() => new Animated.Value(0));
+  const [bubbleC] = useState(() => new Animated.Value(0));
+  const [bubbleD] = useState(() => new Animated.Value(0));
+  const [statsModalVisible, setStatsModalVisible] = useState(false);
+  const [makeUpModalVisible, setMakeUpModalVisible] = useState(false);
   const text = copy[locale];
 
   useEffect(() => {
@@ -190,28 +594,35 @@ export default function HomeScreen() {
         }),
       ]),
     );
-    const bubbleLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bubbleFloat, {
-          toValue: 1,
-          duration: 1800,
-          useNativeDriver: true,
-        }),
-        Animated.timing(bubbleFloat, {
-          toValue: 0,
-          duration: 1800,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-
     buttonLoop.start();
-    bubbleLoop.start();
+
+    const bubbleFloat = (value: Animated.Value, delay: number, yRange: number) => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(value, {
+            toValue: 1,
+            duration: 2800 + Math.random() * 600,
+            useNativeDriver: true,
+          }),
+          Animated.timing(value, {
+            toValue: 0,
+            duration: 2800 + Math.random() * 600,
+            useNativeDriver: true,
+          }),
+        ]),
+      ).start();
+    };
+
+    bubbleFloat(bubbleA, 0, 14);
+    bubbleFloat(bubbleB, 400, -12);
+    bubbleFloat(bubbleC, 800, 10);
+    bubbleFloat(bubbleD, 1200, -16);
+
     return () => {
       buttonLoop.stop();
-      bubbleLoop.stop();
     };
-  }, [bubbleFloat, buttonPulse]);
+  }, [buttonPulse, bubbleA, bubbleB, bubbleC, bubbleD]);
 
   useFocusEffect(
     useCallback(() => {
@@ -227,37 +638,24 @@ export default function HomeScreen() {
   );
 
   const handleJoin = useCallback(() => {
-    if (!user) {
-      Alert.alert(text.needLoginTitle, text.needLoginBody, [
-        { text: text.cancel, style: "cancel" },
-        { text: text.goLogin, onPress: () => rootNav?.navigate("Login") },
-      ]);
-      return;
-    }
-
+    // Mock: directly become participant without login
     void setParticipant(true);
-  }, [rootNav, setParticipant, text.cancel, text.goLogin, text.needLoginBody, text.needLoginTitle, user]);
+  }, [setParticipant]);
 
   if (isParticipant) {
     const currentDay = Math.max(1, challengeProgress.currentDay);
-    const completed = Math.min(30, Math.max(challengeProgress.lastCheckInDay, currentDay - 1));
-    const progressPct = Math.round((completed / 30) * 100);
+    const todayCheckedIn = (challengeProgress.checkIns ?? []).includes(dateKey(new Date()));
 
     return (
       <View style={styles.root}>
-        <LinearGradient colors={[palette.cream, "#EFFFF8", "#EAF7FF"]} style={StyleSheet.absoluteFill} />
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.participantScroll,
-            { paddingTop: insets.top + 14, paddingBottom: Math.max(insets.bottom + 94, 120) },
-          ]}
-        >
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+        <LinearGradient colors={["#FFF2A7", "#F3FFE4", "#DDF7FF"]} style={StyleSheet.absoluteFill} />
+        <View style={[styles.participantRoot, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.container}>
             <View style={styles.topBar}>
               <View>
                 <Text style={styles.kicker}>{text.greeting}</Text>
-                <Text style={styles.participantHeadline}>{text.participantTitle}</Text>
+                <Text style={styles.participantHeadline}>{text.day} {currentDay} / 30</Text>
               </View>
               <Pressable style={styles.iconButton} onPress={() => rootNav?.navigate("Notifications")}>
                 <Bell color={palette.ink} size={21} />
@@ -271,52 +669,192 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            <LinearGradient colors={["#56DBB9", "#67C8F5"]} style={styles.todayCard}>
-              <View style={styles.todayHalo} />
-              <Image source={APP_ICON} style={styles.todayIcon} />
-              <Text style={styles.todayEyebrow}>
-                {text.day} {currentDay} / 30
-              </Text>
-              <Text style={styles.todayTitle}>{text.participantSub}</Text>
+            {/* Hero Poster - same style as non-participant */}
+            <View style={styles.heroPoster}>
+              <LinearGradient colors={["#FFE05D", "#FFB84E", "#FF6B8A"]} style={StyleSheet.absoluteFill} />
+              <View style={styles.checkerTop} />
+              <View style={styles.cloudA} />
+              <View style={styles.cloudB} />
+              <Animated.View
+                style={[
+                  styles.bubbleAnim,
+                  {
+                    right: 12,
+                    top: 72,
+                    transform: [
+                      { translateY: bubbleA.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) },
+                    ],
+                  },
+                ]}
+              >
+                <View style={styles.bubble} />
+              </Animated.View>
+              <Animated.View
+                style={[
+                  styles.bubbleAnim,
+                  {
+                    left: 8,
+                    top: 180,
+                    transform: [
+                      { translateY: bubbleB.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) },
+                    ],
+                  },
+                ]}
+              >
+                <View style={[styles.bubble, styles.bubbleSmall]} />
+              </Animated.View>
+              <View style={styles.burstA} />
+              <View style={styles.burstB} />
+              <View style={styles.posterInnerStroke} />
+              <View style={[styles.coin, styles.coinMain]} />
+              <View style={[styles.coin, styles.coinAlt]} />
+              <Text style={[styles.sparkText, styles.sparkMain]}>*</Text>
+              <Text style={[styles.sparkText, styles.sparkAlt]}>+</Text>
+              <View style={styles.posterContentWrapper}>
+                <View style={styles.heroTopSection}>
+                  <View style={styles.heroBadge}>
+                    <Trophy color={palette.coral} size={15} />
+                    <Text style={styles.heroBadgeText}>{text.badge}</Text>
+                  </View>
 
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+                  <View style={styles.heroChipRow}>
+                    <View style={styles.heroChipHot}>
+                      <Text style={styles.heroChipHotText}>$299 BONUS</Text>
+                    </View>
+                    <View style={styles.heroChip}>
+                      <Text style={styles.heroChipText}>$0.99 ENTRY</Text>
+                    </View>
+                    <View style={styles.heroChip}>
+                      <Text style={styles.heroChipText}>30 DAYS</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.heroCopy}>
+                    <View style={styles.titleBackplate} />
+                    <View style={styles.titleCornerTag}>
+                      <Text style={styles.titleCornerText}>DAY {currentDay}</Text>
+                    </View>
+                    <Text style={styles.heroTop}>{text.headlineTop}</Text>
+                    <Text style={styles.heroRest}>{text.headlineRest}</Text>
+                  </View>
+
+                  <View style={styles.prizeStage}>
+                    <View style={styles.prizeSticker}>
+                      <Text style={styles.prizePrefix}>{text.prizePrefix}</Text>
+                      <Text style={styles.prizeMega}>$299</Text>
+                      <Text style={styles.prizeCaption}>{text.prizeDetail}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.heroBottomSection}>
+                  <View style={styles.todayTaskSection}>
+                    <View style={styles.todayTaskTag}>
+                      <Wind color="#FFFFFF" size={14} />
+                      <Text style={styles.todayTaskTagText}>{text.todayTask}</Text>
+                    </View>
+                    <Pressable
+                      style={[styles.meditateButton, todayCheckedIn && styles.meditateButtonDone]}
+                      onPress={() => navigation.navigate("Meditate")}
+                    >
+                      <LinearGradient
+                        colors={todayCheckedIn ? ["#C8F5EC", "#B8EDF5"] : ["#23C6A0", "#1EA7F2"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={StyleSheet.absoluteFill}
+                      />
+                      <View style={styles.meditateIconWrap}>
+                        <Moon color={todayCheckedIn ? palette.mintDark : "#FFFFFF"} size={20} />
+                      </View>
+                      <View style={styles.meditateContent}>
+                        <Text style={[styles.meditateTitle, todayCheckedIn && styles.meditateTitleDone]}>
+                          {text.meditate}
+                        </Text>
+                        <Text style={[styles.meditateSub, todayCheckedIn && styles.meditateSubDone]}>
+                          15 min · breathing · sleep support
+                        </Text>
+                      </View>
+                      <ChevronRight color={todayCheckedIn ? palette.mintDark : "#FFFFFF"} size={22} />
+                    </Pressable>
+                    <View style={styles.checkInRow}>
+                      <Pressable
+                        style={[styles.checkInButtonSmall, todayCheckedIn && styles.checkInButtonSmallDone]}
+                        onPress={() => {
+                          if (todayCheckedIn) return;
+                          const key = dateKey(new Date());
+                          const newCheckIns = [...(challengeProgress.checkIns ?? []), key];
+                          void setChallengeProgress({ ...challengeProgress, checkIns: newCheckIns });
+                          setStreak(checkinStreakFromDates(newCheckIns));
+                        }}
+                      >
+                        {todayCheckedIn ? (
+                          <View style={styles.checkInDoneInner}>
+                            <CheckCircle2 color="#FFFFFF" size={16} />
+                            <Text style={styles.checkInDoneTextSmall}>{text.checkInDone}</Text>
+                          </View>
+                        ) : (
+                          <>
+                            <LinearGradient
+                              colors={["#FF6B8A", "#FF4081"]}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 1 }}
+                              style={StyleSheet.absoluteFill}
+                            />
+                            <CheckCircle2 color="#FFFFFF" size={16} />
+                            <Text style={styles.checkInTextSmall}>{text.checkIn}</Text>
+                          </>
+                        )}
+                      </Pressable>
+                      <Pressable style={styles.statsInlineButton} onPress={() => setStatsModalVisible(true)}>
+                        <Trophy color={palette.mintDark} size={14} />
+                        <Text style={styles.statsInlineText}>{text.stats}</Text>
+                        <ChevronRight color={palette.mintDark} size={16} />
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
               </View>
-
-              <View style={styles.participantStats}>
-                <MiniStat label={text.progress} value={`${progressPct}%`} />
-                <MiniStat label={text.streak} value={`${streak}天`} />
-                <MiniStat label={text.rewardReady} value="$299" />
-              </View>
-            </LinearGradient>
-
-            <Pressable style={styles.primaryButton} onPress={() => navigation.navigate("Meditate")}>
-              <Wind color="#FFFFFF" size={22} />
-              <View style={styles.primaryButtonTextBox}>
-                <Text style={styles.primaryButtonText}>{text.meditate}</Text>
-                <Text style={styles.primaryButtonSub}>15 min · breathing · sleep support</Text>
-              </View>
-              <ChevronRight color="#FFFFFF" size={20} />
-            </Pressable>
-
-            <Pressable style={styles.outlineButton} onPress={() => navigation.navigate("Stats")}>
-              <Text style={styles.outlineButtonText}>{text.stats}</Text>
-              <ChevronRight color={palette.mintDark} size={18} />
-            </Pressable>
+            </View>
           </View>
-        </ScrollView>
+        </View>
+
+        {/* Floating make-up card icon - always visible on right edge */}
+        <Pressable style={[styles.makeUpFloatWrap, { bottom: 230 }]} onPress={() => setMakeUpModalVisible(true)}>
+          <Image source={require("../../assets/bqk.png")} style={styles.makeUpFloatIcon} resizeMode="contain" />
+        </Pressable>
+
+        <StatsModal
+          visible={statsModalVisible}
+          onClose={() => setStatsModalVisible(false)}
+          checkIns={challengeProgress.checkIns ?? []}
+          totalDays={30}
+          currentDay={currentDay}
+        />
+
+        <MakeUpCardModal
+          visible={makeUpModalVisible}
+          onClose={() => setMakeUpModalVisible(false)}
+          count={challengeProgress.makeUpCards}
+          onBuy={() => {
+            // Mock purchase: add 1 card
+            const newCount = (challengeProgress.makeUpCards ?? 0) + 1;
+            void setChallengeProgress({ ...challengeProgress, makeUpCards: newCount });
+            setMakeUpModalVisible(false);
+          }}
+        />
       </View>
     );
   }
 
   return (
     <View style={styles.root}>
+      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
       <LinearGradient colors={["#FFF2A7", "#F3FFE4", "#DDF7FF"]} style={StyleSheet.absoluteFill} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 14, paddingBottom: Math.max(insets.bottom + 106, 132) },
+          { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 },
         ]}
       >
         <View style={styles.container}>
@@ -335,136 +873,133 @@ export default function HomeScreen() {
             <View style={styles.checkerTop} />
             <View style={styles.cloudA} />
             <View style={styles.cloudB} />
+            <Animated.View
+              style={[
+                styles.bubbleAnim,
+                {
+                  right: 12,
+                  top: 72,
+                  transform: [
+                    { translateY: bubbleA.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) },
+                  ],
+                },
+              ]}
+            >
+              <View style={styles.bubble} />
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.bubbleAnim,
+                {
+                  left: 8,
+                  top: 180,
+                  transform: [
+                    { translateY: bubbleB.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) },
+                  ],
+                },
+              ]}
+            >
+              <View style={[styles.bubble, styles.bubbleSmall]} />
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.bubbleAnim,
+                {
+                  right: 50,
+                  top: 280,
+                  transform: [
+                    { translateY: bubbleC.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
+                  ],
+                },
+              ]}
+            >
+              <View style={styles.bubble} />
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.bubbleAnim,
+                {
+                  left: 30,
+                  top: 360,
+                  transform: [
+                    { translateY: bubbleD.interpolate({ inputRange: [0, 1], outputRange: [0, 16] }) },
+                  ],
+                },
+              ]}
+            >
+              <View style={[styles.bubble, styles.bubbleSmall]} />
+            </Animated.View>
             <View style={styles.burstA} />
             <View style={styles.burstB} />
             <View style={styles.posterInnerStroke} />
-            <View style={[styles.coin, styles.coinA]}>
-              <Text style={styles.coinText}>$</Text>
-            </View>
-            <View style={[styles.coin, styles.coinB]}>
-              <Text style={styles.coinText}>$</Text>
-            </View>
-            <View style={[styles.coin, styles.coinC]}>
-              <Text style={styles.coinText}>$</Text>
-            </View>
-            <Text style={[styles.sparkText, styles.sparkA]}>*</Text>
-            <Text style={[styles.sparkText, styles.sparkB]}>+</Text>
-            <Text style={[styles.sparkText, styles.sparkC]}>*</Text>
-            <View style={styles.heroBadge}>
-              <Trophy color={palette.coral} size={15} />
-              <Text style={styles.heroBadgeText}>{text.badge}</Text>
-            </View>
-
-            <View style={styles.heroChipRow}>
-              <View style={styles.heroChipHot}>
-                <Text style={styles.heroChipHotText}>$299 BONUS</Text>
-              </View>
-              <View style={styles.heroChip}>
-                <Text style={styles.heroChipText}>$0.99 ENTRY</Text>
-              </View>
-              <View style={styles.heroChip}>
-                <Text style={styles.heroChipText}>30 DAYS</Text>
-              </View>
-            </View>
-
-            <View style={styles.heroCopy}>
-              <View style={styles.titleBackplate} />
-              <View style={styles.titleCornerTag}>
-                <Text style={styles.titleCornerText}>NEW</Text>
-              </View>
-              <Text style={styles.heroTop}>{text.headlineTop}</Text>
-              <Text style={styles.heroRest}>{text.headlineRest}</Text>
-            </View>
-
-            <View style={styles.prizeStage}>
-              <View style={styles.prizeShine} />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.prizeBubble,
-                  styles.prizeBubbleA,
-                  {
-                    opacity: bubbleFloat.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.48, 0.82],
-                    }),
-                    transform: [
-                      {
-                        translateY: bubbleFloat.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [4, -8],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.prizeBubble,
-                  styles.prizeBubbleB,
-                  {
-                    opacity: bubbleFloat.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.74, 0.45],
-                    }),
-                    transform: [
-                      {
-                        translateY: bubbleFloat.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [-6, 6],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.prizeBubble,
-                  styles.prizeBubbleC,
-                  {
-                    transform: [
-                      {
-                        translateY: bubbleFloat.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [2, -12],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-              <View style={styles.prizeOuterGlow} />
-              <View style={styles.prizeSticker}>
-                <Text style={styles.prizePrefix}>{text.prizePrefix}</Text>
-                <Text style={styles.prizeMega}>$299</Text>
-                <Text style={styles.prizeCaption}>{text.prizeCaption}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.heroSub}>{text.headlineSub}</Text>
-
-            <Animated.View style={{ transform: [{ scale: buttonPulse }] }}>
-              <Pressable style={styles.heroJoinButton} onPress={handleJoin}>
-                <LinearGradient colors={["#23C6A0", "#1EA7F2"]} style={StyleSheet.absoluteFill} />
-                <View style={styles.heroButtonShine} />
-                <View>
-                  <Text style={styles.heroJoinText}>{text.cta}</Text>
-                  <Text style={styles.heroJoinSub}>{text.ctaSub}</Text>
+            <View style={[styles.coin, styles.coinMain]} />
+            <View style={[styles.coin, styles.coinAlt]} />
+            <View style={[styles.coin, styles.coinAlt2]} />
+            <Text style={[styles.sparkText, styles.sparkMain]}>*</Text>
+            <Text style={[styles.sparkText, styles.sparkAlt]}>+</Text>
+            <Text style={[styles.sparkText, styles.sparkAlt2]}>*</Text>
+            <Text style={styles.sparkText}>+</Text>
+            <Text style={styles.sparkText}>*</Text>
+            <View style={styles.posterContentWrapper}>
+              <View style={styles.heroTopSection}>
+                <View style={styles.heroBadge}>
+                  <Trophy color={palette.coral} size={15} />
+                  <Text style={styles.heroBadgeText}>{text.badge}</Text>
                 </View>
-                <ChevronRight color="#FFFFFF" size={24} />
-              </Pressable>
-            </Animated.View>
 
-            <View style={styles.heroRulePill}>
-              <Sparkles color="#FFFFFF" size={15} fill="#FFFFFF" />
-              <Text style={styles.heroRuleText}>{text.miniRule}</Text>
+                <View style={styles.heroChipRow}>
+                  <View style={styles.heroChipHot}>
+                    <Text style={styles.heroChipHotText}>$299 BONUS</Text>
+                  </View>
+                  <View style={styles.heroChip}>
+                    <Text style={styles.heroChipText}>$0.99 ENTRY</Text>
+                  </View>
+                  <View style={styles.heroChip}>
+                    <Text style={styles.heroChipText}>30 DAYS</Text>
+                  </View>
+                </View>
+
+                <View style={styles.heroCopy}>
+                  <View style={styles.titleBackplate} />
+                  <View style={styles.titleCornerTag}>
+                    <Text style={styles.titleCornerText}>NEW</Text>
+                  </View>
+                  <Text style={styles.heroTop}>{text.headlineTop}</Text>
+                  <Text style={styles.heroRest}>{text.headlineRest}</Text>
+                </View>
+
+                <View style={styles.prizeStage}>
+                  <View style={styles.prizeSticker}>
+                    <Text style={styles.prizePrefix}>{text.prizePrefix}</Text>
+                    <Text style={styles.prizeMega}>$299</Text>
+                    <Text style={styles.prizeCaption}>{text.prizeCaption}</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.heroBottomSection}>
+                <Text style={styles.heroSubTip}>{text.headlineSub}</Text>
+
+                <Animated.View style={{ transform: [{ scale: buttonPulse }] }}>
+                  <Pressable style={styles.heroJoinButton} onPress={handleJoin}>
+                    <LinearGradient colors={["#23C6A0", "#1EA7F2"]} style={StyleSheet.absoluteFill} />
+                    <View style={styles.heroButtonShine} />
+                    <View>
+                      <Text style={styles.heroJoinText}>{text.cta}</Text>
+                      <Text style={styles.heroJoinSub}>{text.ctaSub}</Text>
+                    </View>
+                    <ChevronRight color="#FFFFFF" size={24} />
+                  </Pressable>
+                </Animated.View>
+
+                <View style={styles.heroRulePill}>
+                  <Sparkles color="#FFFFFF" size={15} fill="#FFFFFF" />
+                  <Text style={styles.heroRuleText}>{text.miniRule}</Text>
+                </View>
+
+                <Text style={styles.urgencyText}>{text.urgency}</Text>
+              </View>
             </View>
-
-            <Text style={styles.urgencyText}>{text.urgency}</Text>
           </View>
 
           <View style={styles.ruleCard}>
@@ -480,12 +1015,7 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <View style={styles.unlockCard}>
-            <Text style={styles.unlockTitle}>{text.lockedTitle}</Text>
-            <UnlockRow label={text.locked1} />
-            <UnlockRow label={text.locked2} />
-            <UnlockRow label={text.locked3} />
-          </View>
+   
 
           <View style={styles.proofSection}>
             <Text style={styles.proofTitle}>{text.proofTitle}</Text>
@@ -569,6 +1099,10 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  participantRoot: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
   scrollContent: {
     paddingHorizontal: 16,
   },
@@ -612,6 +1146,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.86)",
     borderRadius: 30,
     borderWidth: 2,
+    flexDirection: "column",
     minHeight: 604,
     overflow: "hidden",
     padding: 18,
@@ -667,6 +1202,19 @@ const styles = StyleSheet.create({
     top: 188,
     width: 240,
   },
+  bubbleAnim: {
+    position: "absolute",
+  },
+  bubble: {
+    backgroundColor: "rgba(255,255,255,0.42)",
+    borderRadius: 30,
+    height: 60,
+    width: 60,
+  },
+  bubbleSmall: {
+    height: 40,
+    width: 40,
+  },
   posterInnerStroke: {
     borderColor: "rgba(255,255,255,0.42)",
     borderRadius: 24,
@@ -676,6 +1224,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 10,
     top: 10,
+  },
+  posterContentWrapper: {
+    flex: 1,
+    justifyContent: "space-between",
+    zIndex: 1,
+  },
+  heroTopSection: {},
+  heroBottomSection: {
+    paddingBottom: 4,
   },
   coin: {
     alignItems: "center",
@@ -692,17 +1249,17 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     width: 36,
   },
-  coinA: {
+  coinMain: {
     right: 22,
     top: 62,
     transform: [{ rotate: "14deg" }],
   },
-  coinB: {
+  coinAlt: {
     left: 18,
     top: 224,
     transform: [{ rotate: "-18deg" }],
   },
-  coinC: {
+  coinAlt2: {
     bottom: 120,
     right: 36,
     transform: [{ rotate: "22deg" }],
@@ -721,17 +1278,17 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 2,
   },
-  sparkA: {
+  sparkMain: {
     right: 72,
     top: 32,
     transform: [{ rotate: "18deg" }],
   },
-  sparkB: {
+  sparkAlt: {
     left: 24,
     top: 128,
     transform: [{ rotate: "-12deg" }],
   },
-  sparkC: {
+  sparkAlt2: {
     bottom: 208,
     right: 22,
     transform: [{ rotate: "18deg" }],
@@ -851,102 +1408,57 @@ const styles = StyleSheet.create({
     marginTop: 10,
     maxWidth: 340,
   },
+  heroSubTip: {
+    color: "rgba(23,33,30,0.6)",
+    fontSize: 12,
+    fontWeight: "500",
+    lineHeight: 18,
+    marginTop: 12,
+    marginBottom: 16,
+    textAlign: "center",
+    maxWidth: 340,
+    alignSelf: "center",
+    letterSpacing: 0.3,
+  },
   prizeStage: {
     alignItems: "center",
-    height: 210,
     justifyContent: "center",
     marginTop: 8,
   },
-  prizeShine: {
-    backgroundColor: "rgba(255,255,255,0.45)",
-    borderRadius: 94,
-    height: 194,
-    position: "absolute",
-    transform: [{ rotate: "-7deg" }],
-    width: 292,
-  },
-  prizeOuterGlow: {
-    backgroundColor: "rgba(255,255,255,0.34)",
-    borderColor: "rgba(255,255,255,0.78)",
-    borderRadius: 34,
-    borderWidth: 2,
-    height: 148,
-    position: "absolute",
-    transform: [{ rotate: "3deg" }],
-    width: "90%",
-  },
   prizeSticker: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderColor: "rgba(255,255,255,0.96)",
-    borderRadius: 30,
-    borderWidth: 3,
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    shadowColor: "#AD260F",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.24,
-    shadowRadius: 20,
-    transform: [{ rotate: "-3deg" }],
-    width: "86%",
-  },
-  prizeBubble: {
-    position: "absolute",
-  },
-  prizeBubbleA: {
-    backgroundColor: "rgba(255,255,255,0.56)",
-    borderColor: "rgba(255,255,255,0.86)",
-    borderRadius: 38,
-    borderWidth: 2,
-    height: 76,
-    left: 30,
-    top: 18,
-    width: 76,
-  },
-  prizeBubbleB: {
-    backgroundColor: "rgba(255,231,91,0.6)",
-    borderColor: "rgba(255,255,255,0.7)",
-    borderRadius: 48,
-    borderWidth: 2,
-    height: 96,
-    right: 24,
-    top: 46,
-    width: 96,
-  },
-  prizeBubbleC: {
-    backgroundColor: "rgba(110,221,255,0.45)",
-    borderRadius: 30,
-    bottom: 28,
-    height: 60,
-    left: 74,
-    width: 60,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: 24,
+    paddingHorizontal: 28,
+    paddingVertical: 20,
+    shadowColor: "#FF6B4A",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    width: "80%",
   },
   prizePrefix: {
-    alignSelf: "flex-start",
-    backgroundColor: palette.ink,
+    backgroundColor: palette.coral,
     borderRadius: 999,
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900",
-    marginBottom: -2,
+    marginBottom: 6,
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
   prizeMega: {
     color: palette.coral,
-    fontSize: 78,
+    fontSize: 72,
     fontWeight: "900",
-    letterSpacing: 0,
-    lineHeight: 88,
-    textShadowColor: "#FFE178",
-    textShadowOffset: { width: 0, height: 5 },
-    textShadowRadius: 0,
+    letterSpacing: -2,
+    lineHeight: 80,
   },
   prizeCaption: {
-    color: palette.ink,
-    fontSize: 17,
-    fontWeight: "900",
-    marginTop: -4,
+    color: palette.softInk,
+    fontSize: 14,
+    fontWeight: "700",
+    marginTop: 4,
   },
   prizeMascot: {
     borderColor: "#FFFFFF",
@@ -994,6 +1506,214 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "900",
     marginTop: 2,
+  },
+  statsInlineButton: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.88)",
+    borderColor: palette.mintDark,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    flexDirection: "row",
+    gap: 4,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  statsInlineText: {
+    color: palette.mintDark,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  todayTaskSection: {
+    backgroundColor: "rgba(255,255,255,0.72)",
+    borderColor: "rgba(255,255,255,0.9)",
+    borderRadius: 24,
+    borderWidth: 1.5,
+    padding: 16,
+    shadowColor: "#1A8F7A",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+  },
+  todayTaskTag: {
+    alignItems: "center",
+    backgroundColor: palette.mintDark,
+    borderRadius: 999,
+    flexDirection: "row",
+    gap: 5,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    alignSelf: "flex-start",
+  },
+  todayTaskTagText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  checkInRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 10,
+  },
+  checkInButtonSmall: {
+    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.9)",
+    borderRadius: 999,
+    borderWidth: 1.5,
+    flexDirection: "row",
+    gap: 6,
+    justifyContent: "center",
+    overflow: "hidden",
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    shadowColor: "#FF3366",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+  },
+  checkInButtonSmallDone: {
+    backgroundColor: palette.coral,
+    borderColor: palette.coral,
+    shadowOpacity: 0,
+  },
+  checkInDoneInner: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 5,
+  },
+  checkInTextSmall: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  checkInDoneTextSmall: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  checkInButton: {
+    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.95)",
+    borderRadius: 28,
+    borderWidth: 2,
+    height: 72,
+    justifyContent: "center",
+    marginTop: 12,
+    overflow: "hidden",
+    paddingHorizontal: 20,
+    shadowColor: "#FF3366",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.38,
+    shadowRadius: 16,
+  },
+  checkInButtonDone: {
+    backgroundColor: palette.coral,
+    borderColor: palette.coral,
+    shadowOpacity: 0,
+  },
+  checkInPulseRing: {
+    borderColor: "rgba(255,255,255,0.45)",
+    borderRadius: 36,
+    borderWidth: 2,
+    height: 60,
+    position: "absolute",
+    right: 16,
+    width: 60,
+  },
+  checkInDoneRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  checkInDoneText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "900",
+  },
+  checkInIconWrap: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    left: 20,
+    position: "absolute",
+    width: 40,
+  },
+  checkInContent: {
+    flex: 1,
+    paddingLeft: 64,
+  },
+  checkInTitle: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 22,
+  },
+  checkInSub: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  checkInTrophyWrap: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    height: 32,
+    justifyContent: "center",
+    width: 32,
+  },
+  meditateButton: {
+    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.9)",
+    borderRadius: 22,
+    borderWidth: 2,
+    flexDirection: "row",
+    overflow: "hidden",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    shadowColor: "#0E765F",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+  },
+  meditateButtonDone: {
+    borderColor: palette.mintDark,
+    shadowOpacity: 0,
+  },
+  meditateIconWrap: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 16,
+    height: 38,
+    justifyContent: "center",
+    marginRight: 12,
+    width: 38,
+  },
+  meditateContent: {
+    flex: 1,
+  },
+  meditateTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "800",
+    lineHeight: 21,
+  },
+  meditateTitleDone: {
+    color: palette.mintDark,
+  },
+  meditateSub: {
+    color: "rgba(255,255,255,0.88)",
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  meditateSubDone: {
+    color: palette.softInk,
   },
   heroRulePill: {
     alignItems: "center",
@@ -1270,6 +1990,15 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     marginTop: 2,
   },
+  makeUpFloatWrap: {
+    position: "absolute",
+    right:10,
+    alignItems: "center",
+  },
+  makeUpFloatIcon: {
+    width: 70,
+    height: 70,
+  },
   vipRibbon: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -1390,6 +2119,32 @@ const styles = StyleSheet.create({
   outlineButtonText: {
     color: palette.mintDark,
     fontSize: 14,
+    fontWeight: "900",
+  },
+  heroJoinTextDark: {
+    color: palette.ink,
+  },
+  heroJoinSubDark: {
+    color: "rgba(23,33,30,0.65)",
+  },
+  taskIconWrapInline: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.28)",
+    borderRadius: 14,
+    height: 44,
+    justifyContent: "center",
+    marginRight: 10,
+    width: 44,
+  },
+  checkedBadge: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  checkedBadgeText: {
+    color: palette.mintDark,
+    fontSize: 13,
     fontWeight: "900",
   },
 });

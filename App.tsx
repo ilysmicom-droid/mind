@@ -9,7 +9,7 @@ import {
   Flame,
   Calendar,
   Play,
-  BarChart2,
+  Moon,
   User,
 } from "lucide-react-native";
 import { colors } from "./src/theme/colors";
@@ -29,6 +29,9 @@ import PrivacyScreen from "./src/screens/PrivacyScreen";
 import HelpScreen from "./src/screens/HelpScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
+import BindEmailScreen from "./src/screens/BindEmailScreen";
+import PolicyDocumentScreen from "./src/screens/PolicyDocumentScreen";
+import AboutScreen from "./src/screens/AboutScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -87,11 +90,11 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
-        name="Stats"
+        name="Sleep"
         component={StatsScreen}
         options={{
           tabBarLabel: tab.Stats,
-          tabBarIcon: ({ color, size }) => <BarChart2 color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Moon color={color} size={size} />,
         }}
       />
       <Tab.Screen
@@ -127,6 +130,9 @@ export default function App() {
                 <Stack.Screen name="Help" component={HelpScreen} />
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Register" component={RegisterScreen} />
+                <Stack.Screen name="BindEmail" component={BindEmailScreen} />
+                <Stack.Screen name="PolicyDocument" component={PolicyDocumentScreen} />
+                <Stack.Screen name="About" component={AboutScreen} />
               </Stack.Navigator>
             </LocaleProvider>
           </SessionProvider>

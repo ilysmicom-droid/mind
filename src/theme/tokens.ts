@@ -59,6 +59,10 @@ export const gradients = {
   
   // 成功渐变
   success: [colors.msSuccess, "#66BB6A"] as const,
+
+  // 冥想Tab - 宁静薄荷渐变
+  calm: ["#E8F5F0", "#C7F0E4", "#A8E8D8"] as const,
+  calmDeep: [colors.mint, colors.mintDark, colors.skyDeep] as const,
 };
 
 export const shadows = {

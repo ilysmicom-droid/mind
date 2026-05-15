@@ -16,16 +16,21 @@ export const SESSION_STORAGE_KEYS = {
   USER_JSON: "session_user",
   IS_VIP: "session_is_vip",
   IS_PARTICIPANT: "session_is_participant",
+  DEVICE_ID: "session_device_id",
 } as const;
 
 export type ChallengeProgress = {
   currentDay: number;
   lastCheckInDay: number;
+  checkIns: string[];
+  makeUpCards: number;
 };
 
 const DEFAULT_CHALLENGE_PROGRESS: ChallengeProgress = {
   currentDay: 1,
   lastCheckInDay: 0,
+  checkIns: [],
+  makeUpCards: 0,
 };
 
 // JS-only in-memory fallback for environments where AsyncStorage native module is unavailable
@@ -145,6 +150,8 @@ export const storage = {
           typeof parsed.lastCheckInDay === "number"
             ? parsed.lastCheckInDay
             : DEFAULT_CHALLENGE_PROGRESS.lastCheckInDay,
+        checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : DEFAULT_CHALLENGE_PROGRESS.checkIns,
+        makeUpCards: typeof parsed.makeUpCards === "number" ? parsed.makeUpCards : DEFAULT_CHALLENGE_PROGRESS.makeUpCards,
       };
     } catch {
       return { ...DEFAULT_CHALLENGE_PROGRESS };

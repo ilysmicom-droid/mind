@@ -5,14 +5,14 @@ export const tabStrings = {
     Home: "Home",
     Progress: "Progress",
     Meditate: "Meditate",
-    Stats: "Stats",
+    Stats: "Sleep",
     Profile: "Profile",
   },
   zh: {
     Home: "首页",
     Progress: "进度",
     Meditate: "冥想",
-    Stats: "统计",
+    Stats: "睡眠",
     Profile: "我的",
   },
 } as const;
@@ -103,7 +103,7 @@ export const homeStrings = {
   },
   zh: {
     participantBadge: "挑战者",
-    participantWelcome: "欢迎回来，勇敢的挑战者",
+    participantWelcome: "欢迎回来，自律的挑战者",
     participantWelcomeVip: "VIP 权益已生效",
     statStreak: "连续天数",
     statCompletion: "挑战进度",
@@ -252,6 +252,24 @@ export const statsStrings = {
     pickerCancel: "Cancel",
     pickerConfirm: "Confirm",
     miniCalCheckins: "{n} check-ins",
+    avgSleep: "Avg {h}h per night",
+    weeklySleepTitle: "This week's sleep",
+    trendGood: "Good",
+    trendNeedsWork: "Needs work",
+    metricAvgDuration: "Avg duration",
+    metricWeekRecords: "This week",
+    metricDaysCount: "{n} days",
+    metricRecommended: "Recommended",
+    todaySleepTitle: "Today's sleep",
+    sleepWarnRange: "Aim for 7–9 hours",
+    sleepHeroTitle: "Sleep Optimization",
+    sleepHeroSub: "Track, analyze, and improve your sleep quality daily",
+    sectionLogToday: "Log Today's Sleep",
+    sectionWeeklyTrend: "Weekly Trend",
+    sectionSleepScore: "Sleep Score",
+    sectionSleepTips: "Sleep Tips",
+    qualityScoreTitle: "Sleep Quality Score",
+    tipsCardTitle: "6 Tips to Sleep Better",
   },
   zh: {
     title: "打卡日历",
@@ -314,6 +332,7 @@ export const statsStrings = {
     hoursSleepUnit: "小时睡眠",
     sleepEmptyHint: "点击上方「修改」设置睡眠时间，开始记录",
     edit: "修改",
+    avgSleep: "平均每晚 {h} 小时",
     pickerTitle: "选择时间",
     pickerHint: "30 分钟一档，滚动后点确认保存",
     pickerCancel: "取消",
@@ -322,6 +341,23 @@ export const statsStrings = {
     periodAfternoon: "下午",
     periodEvening: "晚上",
     miniCalCheckins: "{n}次打卡",
+    weeklySleepTitle: "本周睡眠",
+    trendGood: "良好",
+    trendNeedsWork: "需改善",
+    metricAvgDuration: "平均时长",
+    metricWeekRecords: "本周记录",
+    metricDaysCount: "{n}天",
+    metricRecommended: "推荐时长",
+    todaySleepTitle: "今日睡眠",
+    sleepWarnRange: "建议睡眠 7-9 小时",
+    sleepHeroTitle: "睡眠优化",
+    sleepHeroSub: "科学追踪，智能建议，提升睡眠质量",
+    sectionLogToday: "记录今日睡眠",
+    sectionWeeklyTrend: "本周睡眠趋势",
+    sectionSleepScore: "睡眠评分",
+    sectionSleepTips: "睡眠小贴士",
+    qualityScoreTitle: "睡眠质量评估",
+    tipsCardTitle: "改善睡眠的6个建议",
   },
 } as const;
 
@@ -367,6 +403,49 @@ export const profileStrings = {
     challengeJoinSub: "Unlock perks and discipline rewards",
     challengeBtnJoined: "Joined",
     challengeBtnJoin: "Join now",
+    deviceUserTitle: "Device User",
+    emailUnbound: "Email: unbound",
+    emailBound: "Email: {email}",
+    bindEmail: "Bind email",
+    totalCheckins: "Total check-ins",
+    bestStreak: "Best streak",
+    daysUnit: " days",
+    clearData: "Clear local data",
+    clearDataConfirmTitle: "Clear all data?",
+    clearDataConfirmMessage: "All check-ins, progress, and account data will be permanently deleted.",
+    clearDataConfirmBtn: "Clear",
+    vipStatusOn: "VIP active",
+    vipStatusOff: "VIP inactive · enable in Meditate",
+    bindEmailHint: "Bind an email to log in on a new device and sync your data.",
+    bindEmailSuccessTitle: "Email bound",
+    bindEmailSuccessBody: "Your email has been bound successfully.",
+    bindEmailSuccessBtn: "OK",
+    bindEmailConfirm: "Confirm bind",
+    bindEmailLater: "Bind later",
+    sectionMore: "More",
+    rowClearCache: "Clear cache",
+    rowHelpFeedback: "Help & feedback",
+    rowUserAgreement: "User agreement",
+    rowPrivacyCollect: "Privacy & data collection",
+    rowPersonalInfoList: "Personal data inventory",
+    rowSecurityTerms: "Security terms",
+    rowAbout: "About",
+    cacheClearTitle: "Clear cache?",
+    cacheClearMessage:
+      "This clears temporary files, thumbnails, and non-essential local cache. Your account, streaks, and challenge progress will not be removed.",
+    cacheClearBtn: "Clear cache",
+    cacheClearDoneTitle: "Cache cleared",
+    cacheClearDoneBody: "Temporary cache has been released. You can continue using the app as usual.",
+    aboutSubtitle: "Mindfulness · discipline · rewards",
+    aboutBody:
+      "MindStake helps you build a daily meditation habit through guided sessions and optional challenges. This build is a demo — features and rewards shown in-app are illustrative.",
+    aboutCopyright: "© 2026 MindStake. All rights reserved.",
+    devResetTitle: "Developer: factory reset?",
+    devResetMessage:
+      "This clears ALL local data: device ID, guest/email account, VIP, challenge progress, check-ins, and sleep logs. Like a fresh install.",
+    devResetConfirm: "Reset everything",
+    devResetDoneTitle: "Reset complete",
+    devResetDoneBody: "New device account created. First-open timer restarted.",
   },
   zh: {
     title: "个人中心",
@@ -409,6 +488,49 @@ export const profileStrings = {
     challengeJoinSub: "解锁全部特权，获得自律奖励",
     challengeBtnJoined: "已参与",
     challengeBtnJoin: "立即参与",
+    deviceUserTitle: "设备用户",
+    emailUnbound: "邮箱: 未绑定",
+    emailBound: "邮箱: {email}",
+    bindEmail: "绑定邮箱",
+    totalCheckins: "总打卡",
+    bestStreak: "最高连续",
+    daysUnit: "天",
+    clearData: "清除本地数据",
+    clearDataConfirmTitle: "确定清除数据？",
+    clearDataConfirmMessage: "将永久删除所有打卡、进度和账号数据，不可恢复。",
+    clearDataConfirmBtn: "清除",
+    vipStatusOn: "VIP 已开通",
+    vipStatusOff: "VIP 未开通 · 冥想页可一键开通",
+    bindEmailHint: "绑定邮箱后可在新设备登录，数据同步不丢失。",
+    bindEmailSuccessTitle: "绑定成功",
+    bindEmailSuccessBody: "邮箱已成功绑定，数据更安全。",
+    bindEmailSuccessBtn: "好的",
+    bindEmailConfirm: "确认绑定",
+    bindEmailLater: "稍后再绑",
+    sectionMore: "更多服务",
+    rowClearCache: "缓存清理",
+    rowHelpFeedback: "帮助与反馈",
+    rowUserAgreement: "用户协议",
+    rowPrivacyCollect: "隐私与信息收集",
+    rowPersonalInfoList: "个人信息收集清单",
+    rowSecurityTerms: "安全条款",
+    rowAbout: "关于",
+    cacheClearTitle: "清理缓存？",
+    cacheClearMessage:
+      "将清理应用产生的临时文件、缩略图等非必要本地缓存，不会删除您的账号、连续打卡与挑战进度。",
+    cacheClearBtn: "立即清理",
+    cacheClearDoneTitle: "清理完成",
+    cacheClearDoneBody: "临时缓存已释放，可继续使用应用。",
+    aboutSubtitle: "正念 · 自律 · 成长",
+    aboutBody:
+      "MindStake 通过每日冥想引导与可选挑战，帮助你养成专注习惯。本版本为演示用途，应用内展示的奖励与规则请以实际产品说明为准。",
+    aboutCopyright: "© 2026 MindStake 保留所有权利。",
+    devResetTitle: "开发者：数据重置？",
+    devResetMessage:
+      "将清空本机全部数据：设备标识、访客/邮箱账号、VIP、挑战进度、打卡与睡眠记录等，效果接近首次安装。",
+    devResetConfirm: "全部重置",
+    devResetDoneTitle: "重置完成",
+    devResetDoneBody: "已生成新的设备账号，限时起点已重新计时。",
   },
 } as const;
 
@@ -989,5 +1111,151 @@ export const paywallStrings = {
       { name: "San Antonio R***", amount: "$299", time: "35分钟前", status: "挑战完成" },
       { name: "San Diego L***", amount: "$299", time: "40分钟前", status: "自律勋章" },
     ],
+  },
+} as const;
+
+/** 个人中心 — 协议与条款正文（演示文案） */
+export const profilePolicyStrings = {
+  en: {
+    userAgreement: {
+      title: "User Agreement",
+      body: `Welcome to MindStake. By using this application, you agree to the following terms.
+
+1. Service description\nMindStake provides meditation guidance, habit tracking, and optional paid challenge features. Content and reward descriptions are for demonstration unless otherwise stated in a separate purchase agreement.
+
+2. Account and device\nYou may use a device-bound account or bind an email for recovery. You are responsible for keeping your credentials confidential.
+
+3. Acceptable use\nYou may not reverse engineer the app, interfere with other users, or use automated means to abuse rewards or leaderboards.
+
+4. Subscriptions and purchases\nAny fees, refunds, and tax obligations follow the platform store rules (App Store / Google Play) and in-app purchase flows shown at checkout.
+
+5. Intellectual property\nAll audio scripts, UI assets, and branding belong to MindStake or its licensors. Personal use within the app is permitted; redistribution is not.
+
+6. Disclaimer\nMeditation and wellness content is educational and not medical advice. Consult a professional for health concerns.
+
+7. Changes\nWe may update this agreement. Continued use after notice constitutes acceptance.
+
+8. Contact\nReach us via Help & feedback in the app for questions about these terms.`,
+    },
+    privacyCollect: {
+      title: "Privacy & Data Collection",
+      body: `This notice explains how MindStake handles personal information in this demo build.
+
+1. What we process\n• Device identifiers and local account tokens to keep your progress on this device.\n• Optional email and nickname if you choose to bind an account.\n• Challenge and check-in timestamps stored locally for streak display.\n• Diagnostics logs in development builds only.
+
+2. Purpose\nWe use this data to operate features you request, improve stability, and prevent fraud in paid flows when enabled.
+
+3. Legal bases (where applicable)\nContract performance for features you activate; legitimate interests for security and product improvement; consent for optional marketing (off by default in this demo).
+
+4. Retention\nLocal data remains on your device until you clear it or uninstall the app. Server-side retention will be described when cloud sync ships.
+
+5. Sharing\nWe do not sell your personal information. Processors (e.g., cloud hosting, analytics) are bound by contracts when integrated.
+
+6. Your rights\nYou may request access, correction, export, or deletion where supported by law. Use Help & feedback to contact us.
+
+7. Children\nThe service is not directed to children under 13 (or the age required in your region).`,
+    },
+    personalInfoList: {
+      title: "Personal Data Inventory",
+      body: `Below is a plain-language inventory of categories we may touch in this app.
+
+A. Identity & contact\nOptional email, nickname — source: user input — purpose: account binding and support — storage: local until sync exists.
+
+B. Device & technical\nRandom device account id, OS version, app version — source: device / SDK — purpose: session stability and diagnostics — storage: local.
+
+C. Usage & habit\nCheck-in dates, meditation completion flags, challenge day index — source: in-app actions — purpose: streaks, rewards UI — storage: local AsyncStorage.
+
+D. Payments (if enabled)\nTransaction receipts from app stores — source: platform — purpose: entitlement verification — storage: according to store policies.
+
+E. Support\nMessages you send to support — source: user — purpose: resolving issues — storage: ticketing system when connected.
+
+We minimise collection to what is needed for each feature. Sensitive permissions (camera, microphone, exact location) are not required for core meditation in this build.`,
+    },
+    securityTerms: {
+      title: "Security Terms",
+      body: `MindStake takes reasonable measures to protect your information.
+
+1. Transport security\nClient updates should use HTTPS for any network calls once backend endpoints are enabled.
+
+2. Local storage\nData on your device is protected by OS sandboxing. Enable device passcode or biometrics for additional protection.
+
+3. Authentication\nPassword fields in demo mode do not verify against a real server; treat them as placeholders until production auth launches.
+
+4. Incident response\nIf we become aware of a breach affecting personal data, we will notify affected users and regulators as required by law.
+
+5. Your responsibilities\nDo not share OTPs or recovery codes. Report suspicious activity via Help & feedback.
+
+6. Updates\nSecurity practices evolve; we may revise this document and prompt you to review material changes.`,
+    },
+  },
+  zh: {
+    userAgreement: {
+      title: "用户协议",
+      body: `欢迎使用 MindStake（以下简称「本应用」）。使用本应用即表示您已阅读并同意下列条款。
+
+一、服务说明\n本应用提供冥想引导、习惯打卡及可选的挑战与权益说明等功能。除另行签署的付费协议外，界面中的奖励金额、活动规则等可能为演示用途，请以实际购买页与官方公告为准。
+
+二、账号与设备\n您可使用设备本地账号，亦可绑定邮箱以便找回。请妥善保管密码与验证码，因您自身原因导致的损失由您自行承担。
+
+三、行为规范\n不得利用技术手段干扰服务、窃取数据、批量刷单或破坏排行榜公平性；不得传播违法、侵权或骚扰性内容。
+
+四、付费与订阅\n如涉及应用内购买，价格、退款与税费以应用商店（如 App Store、Google Play）及结算页面展示为准。
+
+五、知识产权\n本应用内的音频脚本、界面设计、商标与文案等受法律保护，仅限个人在应用内使用，未经许可不得复制或商用。
+
+六、免责声明\n冥想与健康类内容仅供身心放松参考，不构成医疗诊断或治疗建议。如有疾病请及时就医。
+
+七、协议变更\n我们可能适时修订本协议，并通过应用内提示等方式告知。您继续使用即视为接受更新后的条款。
+
+八、联系我们\n如有疑问，请通过「帮助与反馈」入口与我们联系。`,
+    },
+    privacyCollect: {
+      title: "隐私与信息收集说明",
+      body: `本说明介绍本演示版本可能涉及的个人信息处理活动。
+
+一、我们收集什么\n• 设备侧生成的账号标识、本地会话信息，用于保存您的打卡与挑战进度。\n• 您主动填写的邮箱、昵称（如选择绑定）。\n• 您在应用内的操作记录（如完成冥想、签到日期），用于展示统计与成就。\n• 开发调试阶段可能产生的崩溃日志（正式版将按最小必要原则处理）。
+
+二、使用目的\n用于提供与改进产品功能、保障账号与交易安全、履行法律法规要求，以及在获得同意的前提下进行产品通知（默认关闭营销推送）。
+
+三、存储位置与期限\n当前版本以本地存储为主；当您执行「清除本地数据」或卸载应用时，相应数据将被删除。未来若上线云端同步，将在隐私政策中补充服务器位置与保存期限。
+
+四、共享与委托处理\n我们不会出售您的个人信息。如因功能需要委托第三方（如云存储、统计分析）处理，将要求其采取同等保护水平并仅在为提供服务所必需的范围内处理。
+
+五、您的权利\n在适用法律允许的范围内，您可依法行使查阅、复制、更正、删除、撤回同意等权利。您可通过「帮助与反馈」提交申请，我们将在合理期限内答复。
+
+六、未成年人保护\n本应用不向未满十四周岁（或您所在司法辖区规定的更高年龄）的儿童提供定向服务。若发现误收集，将尽快删除。`,
+    },
+    personalInfoList: {
+      title: "个人信息收集清单",
+      body: `以下清单以「业务场景」为维度说明我们可能处理的个人信息类型（演示版，以实际上线功能为准）。
+
+【账号与资料】\n信息类型：邮箱、昵称、设备账号标识。\n使用目的：创建与识别账号、找回与客服支持。\n收集方式：您主动输入或系统自动生成。\n是否必需：邮箱与昵称为可选；设备标识用于未登录场景下的进度保存。
+
+【打卡与挑战】\n信息类型：打卡日期、挑战天数、完成记录。\n使用目的：展示连续天数、挑战进度与奖励说明。\n收集方式：在您使用相关功能时产生。\n是否必需：为提供该功能所必需。
+
+【应用与设备信息】\n信息类型：应用版本、系统语言、基础诊断信息。\n使用目的：兼容性适配、故障排查与安全审计。\n收集方式：自动采集。\n是否必需：为维持服务稳定所合理必要。
+
+【支付与订单（如开通）】\n信息类型：订单号、支付状态（由应用商店回传）。\n使用目的：校验会员或挑战权益。\n收集方式：通过应用商店接口。\n是否必需：仅在您发起购买时涉及。
+
+【客服与反馈】\n信息类型：您填写的联系方式与问题描述。\n使用目的：处理工单与回访。\n收集方式：您主动提交。\n是否必需：为完成客服处理所必需。
+
+我们坚持最小必要原则，不会以「一揽子同意」强迫您授权与当前场景无关的权限。`,
+    },
+    securityTerms: {
+      title: "安全条款",
+      body: `为保障您的账号与数据安全，请您了解并遵守以下安全条款：
+
+一、传输与存储\n在联网功能启用后，客户端与服务器之间应采用加密传输（如 HTTPS）。本地数据受操作系统沙箱保护，建议您为手机设置锁屏密码或生物识别。
+
+二、身份验证\n演示模式下密码校验为本地模拟，请勿使用与其他重要网站相同的密码。正式版本上线后，请开启双重验证（如支持）。
+
+三、权限管理\n本应用不应在未经说明的情况下调用与核心功能无关的敏感权限。若系统提示权限申请，请阅读用途说明后再决定授权。
+
+四、安全事件\n如我们发现可能影响您个人信息安全的事件，将依法律要求采取补救措施并在必要时通知您与监管部门。
+
+五、您的义务\n勿向他人泄露验证码、恢复码；勿安装来源不明的破解版应用；发现异常登录或数据异常请及时通过「帮助与反馈」联系我们。
+
+六、条款更新\n我们可能根据技术或法规变化更新本安全条款，重要变更将在应用内显著提示。`,
+    },
   },
 } as const;
