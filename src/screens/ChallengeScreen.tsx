@@ -54,21 +54,21 @@ import { challengeStrings } from "../i18n/strings";
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const c = {
-  bgStart: "#FFF2A7",
-  bgMid: "#DDF7FF",
-  bgEnd: "#C7F0E4",
-  mint: "#58D6B3",
-  mintDark: "#11A984",
-  sky: "#5BC7F2",
-  skyDeep: "#228AD4",
+  bgStart: "#FCF0DB",
+  bgMid: "#FFF3D6",
+  bgEnd: "#FFE8B8",
+  accent: "#FFC942",
+  accentDark: "#FF8C00",
+  warm: "#FFBA5C",
+  warmDeep: "#E88B00",
   coral: "#FF6B8A",
   ink: "#17211E",
   softInk: "#5D7068",
-  softGray: "#EFF2F0",
+  softGray: "#F5E6C8",
   cream: "#FFF8E1",
   white: "#FFFFFF",
-  gold: "#FFB800",
-  goldLight: "#FFD54F",
+  gold: "#FFC942",
+  goldLight: "#FFE37A",
 } as const;
 
 const TRACK_META = [
@@ -141,7 +141,7 @@ const BreathRing = ({ isPlaying, progress }: { isPlaying: boolean; progress: num
 
 const breathStyles = StyleSheet.create({
   ringWrap: { position: "absolute", width: 240, height: 240, alignItems: "center", justifyContent: "center" },
-  ring: { position: "absolute", borderRadius: 120, borderWidth: 2, borderColor: c.mint },
+  ring: { position: "absolute", borderRadius: 120, borderWidth: 2, borderColor: c.accent },
   ringOuter: { width: 240, height: 240, opacity: 0.25 },
   ringMid: { width: 200, height: 200, opacity: 0.4, borderStyle: "dashed" },
 });
@@ -185,8 +185,8 @@ const TrackCard = ({
           end={{ x: 1, y: 1 }}
           style={[trackStyles.card, isActive && trackStyles.cardActive]}
         >
-          <View style={[trackStyles.iconWrap, isActive && { backgroundColor: c.mint + "30" }]}>
-            <IconComponent size={22} color={isActive ? c.mintDark : c.softInk} />
+          <View style={[trackStyles.iconWrap, isActive && { backgroundColor: c.accent + "30" }]}>
+            <IconComponent size={22} color={isActive ? c.accentDark : c.softInk} />
           </View>
           <View style={trackStyles.info}>
             <Text style={[trackStyles.title, isActive && trackStyles.titleActive]}>{track.title}</Text>
@@ -224,7 +224,7 @@ const trackStyles = StyleSheet.create({
   },
   cardActive: {
     borderWidth: 1.5,
-    borderColor: c.mint,
+    borderColor: c.accent,
     ...shadows.cardLift,
   },
   iconWrap: {
@@ -248,7 +248,7 @@ const trackStyles = StyleSheet.create({
     position: "absolute",
     top: -5,
     right: -5,
-    backgroundColor: c.mint,
+    backgroundColor: c.accent,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,
@@ -283,7 +283,7 @@ const PlaylistModal = ({
         <View style={modalStyles.header}>
           <View style={modalStyles.handle} />
           <View style={modalStyles.titleRow}>
-            <Music2 size={22} color={c.mintDark} />
+            <Music2 size={22} color={c.accentDark} />
             <Text style={modalStyles.title}>{ch.playlistTitle}</Text>
           </View>
           <Pressable onPress={onClose} hitSlop={12}>
@@ -370,7 +370,7 @@ const AdModal = ({
         <Pressable style={centerModalStyles.closeBtn} onPress={onClose}>
           <X size={18} color={c.softInk} />
         </Pressable>
-        <View style={[centerModalStyles.icon, { backgroundColor: c.mint }]}>
+        <View style={[centerModalStyles.icon, { backgroundColor: c.accent }]}>
           <Video size={32} color={c.white} />
         </View>
         <Text style={centerModalStyles.title}>{ch.adTitle}</Text>
@@ -378,11 +378,11 @@ const AdModal = ({
         <View style={centerModalStyles.progressWrap}>
           <Text style={centerModalStyles.progressText}>{ch.adProgress.replace("{n}", String(adsWatched))}</Text>
           <View style={centerModalStyles.progressBar}>
-            <LinearGradient colors={[c.mint, c.sky]} style={[centerModalStyles.progressFill, { width: `${(adsWatched / 3) * 100}%` }]} />
+            <LinearGradient colors={[c.accent, c.warm]} style={[centerModalStyles.progressFill, { width: `${(adsWatched / 3) * 100}%` }]} />
           </View>
         </View>
         <Pressable style={centerModalStyles.btn} onPress={onWatchAd}>
-          <LinearGradient colors={[c.mint, c.mintDark]} style={centerModalStyles.btnGrad}>
+          <LinearGradient colors={[c.accent, c.accentDark]} style={centerModalStyles.btnGrad}>
             <Video size={18} color={c.white} />
             <Text style={centerModalStyles.btnText}>{adsWatched >= 3 ? ch.adDone : ch.adWatch}</Text>
           </LinearGradient>
@@ -463,7 +463,7 @@ const MissDayModal = ({
         <Pressable style={centerModalStyles.closeBtn} onPress={onClose}>
           <X size={18} color={c.softInk} />
         </Pressable>
-        <View style={[centerModalStyles.icon, { backgroundColor: c.mint }]}>
+        <View style={[centerModalStyles.icon, { backgroundColor: c.accent }]}>
           <Clock size={32} color={c.white} />
         </View>
         <Text style={centerModalStyles.title}>{ch.missTitle}</Text>
@@ -474,7 +474,7 @@ const MissDayModal = ({
           <Text style={{ color: c.ink, fontSize: 13, fontWeight: "600" }}>{ch.missHint}</Text>
         </View>
         <Pressable style={centerModalStyles.btn} onPress={onBuyCard}>
-          <LinearGradient colors={[c.mint, c.mintDark]} style={centerModalStyles.btnGrad}>
+          <LinearGradient colors={[c.accent, c.accentDark]} style={centerModalStyles.btnGrad}>
             <Text style={[centerModalStyles.btnText, { flex: 1, textAlign: "center" }]}>{ch.missBuy}</Text>
             <View style={{ backgroundColor: "rgba(255,255,255,0.3)", paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.sm }}>
               <Text style={{ color: c.white, fontSize: 13, fontWeight: "800" }}>${missDayPrice.toFixed(2)}</Text>
@@ -688,7 +688,7 @@ export default function ChallengeScreen() {
           >
             {/* 曲目图标 */}
             <View style={styles.trackIconWrap}>
-              <IconComponent size={32} color={c.mintDark} />
+              <IconComponent size={32} color={c.accentDark} />
             </View>
 
             {/* 时间 */}
@@ -700,7 +700,7 @@ export default function ChallengeScreen() {
             {/* 进度条 */}
             <View style={styles.progressWrap}>
               <View style={styles.progressTrack}>
-                <LinearGradient colors={[c.mint, c.sky]} style={[styles.progressFill, { width: `${progress}%` }]} />
+                <LinearGradient colors={[c.accent, c.warm]} style={[styles.progressFill, { width: `${progress}%` }]} />
               </View>
               <View style={[styles.progressThumb, { left: `${progress}%` }]} />
             </View>
@@ -716,7 +716,7 @@ export default function ChallengeScreen() {
               <SkipBack size={24} color={c.ink} />
             </Pressable>
             <Pressable onPress={handlePlayPause}>
-              <LinearGradient colors={[c.mint, c.mintDark]} style={styles.playBtn}>
+              <LinearGradient colors={[c.accent, c.accentDark]} style={styles.playBtn}>
                 {isPlaying ? <Pause size={30} color={c.white} /> : <View style={{ marginLeft: 3 }}><Play size={30} color={c.white} /></View>}
               </LinearGradient>
             </Pressable>
@@ -771,7 +771,7 @@ export default function ChallengeScreen() {
       {isComplete && (
         <View style={completeStyles.overlay}>
           <View style={completeStyles.card}>
-            <View style={[completeStyles.icon, { backgroundColor: c.mint }]}>
+            <View style={[completeStyles.icon, { backgroundColor: c.accent }]}>
               <Sparkles size={36} color={c.white} />
             </View>
             <Text style={completeStyles.title}>{ch.completeTitle}</Text>
@@ -791,7 +791,7 @@ export default function ChallengeScreen() {
               </View>
             </View>
             <Pressable style={completeStyles.btn} onPress={() => { setIsComplete(false); setProgress(0); }}>
-              <LinearGradient colors={[c.mint, c.mintDark]} style={completeStyles.btnGrad}>
+              <LinearGradient colors={[c.accent, c.accentDark]} style={completeStyles.btnGrad}>
                 <Text style={completeStyles.btnText}>{ch.continue}</Text>
               </LinearGradient>
             </Pressable>
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
   headerSub: { fontSize: 12, color: c.softInk, fontWeight: "600", marginTop: 2 },
   streakBadge: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: c.mint, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: c.accent, paddingHorizontal: 12, paddingVertical: 8,
     borderRadius: 20, gap: 4,
   },
   streakNum: { color: c.white, fontSize: 15, fontWeight: "800" },
@@ -912,7 +912,7 @@ const styles = StyleSheet.create({
   progressThumb: {
     position: "absolute", top: -5,
     width: 15, height: 15, borderRadius: 8,
-    backgroundColor: c.mintDark,
+    backgroundColor: c.accentDark,
     marginLeft: -7.5,
     borderWidth: 3, borderColor: c.white,
     ...shadows.cardSoft,
@@ -940,7 +940,7 @@ const styles = StyleSheet.create({
   },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   sectionTitle: { fontSize: 17, fontWeight: "800", color: c.ink },
-  seeAll: { fontSize: 13, color: c.mintDark, fontWeight: "700" },
+  seeAll: { fontSize: 13, color: c.accentDark, fontWeight: "700" },
   tracksList: { gap: spacing.md },
 
   debugSection: {

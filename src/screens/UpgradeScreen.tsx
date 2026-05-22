@@ -63,7 +63,7 @@ export default function UpgradeScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 顶部横幅 */}
         <View style={styles.topBand}>
-          <LinearGradient colors={["#FFB800", "#FF9800", "#FF5722"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[...gradients.heroStrip]} style={StyleSheet.absoluteFill} />
 
           <View style={styles.topDecor}>
             <Text style={styles.decorEmoji}>👑</Text>
@@ -166,7 +166,7 @@ export default function UpgradeScreen({ navigation }: Props) {
             onPress={handleJoinChallenge}
           >
             <LinearGradient
-              colors={["#FFB800", "#FF9800", "#FF5722"]}
+              colors={[...gradients.gold]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
@@ -198,7 +198,7 @@ export default function UpgradeScreen({ navigation }: Props) {
             onPress={handleJoinChallenge}
           >
             <LinearGradient
-              colors={["#FF5722", "#FF1744"]}
+              colors={[...gradients.primary]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={StyleSheet.absoluteFill}
@@ -233,7 +233,7 @@ export default function UpgradeScreen({ navigation }: Props) {
           <View style={styles.testimonialCard}>
             <View style={styles.testimonialHeader}>
                 <Image
-                  source={{ uri: "https://api.dicebear.com/9.x/lorelei/png?seed=Emily&backgroundColor=c1e1c1" }}
+                  source={{ uri: "https://api.dicebear.com/9.x/lorelei/png?seed=Emily&backgroundColor=fcf0db" }}
                   style={styles.testimonialAvatarImage}
                 />
               <View style={styles.testimonialInfo}>

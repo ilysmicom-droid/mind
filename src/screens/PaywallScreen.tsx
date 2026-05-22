@@ -147,7 +147,7 @@ export default function PaywallScreen({ navigation }: Props) {
         {/* ========== 超级震撼Hero区：30天自律挑战 ========== */}
         <View style={styles.heroSection}>
           <LinearGradient
-            colors={["#FF1744", "#FF5722", "#FF9800", "#FFD54F"]}
+            colors={[...gradients.heroStrip]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -255,7 +255,7 @@ export default function PaywallScreen({ navigation }: Props) {
             {socialProof.map((r, i) => (
               <View key={i} style={styles.reviewCard}>
                 <Image
-                  source={{ uri: `https://api.dicebear.com/9.x/lorelei/png?seed=${r.avatar}&backgroundColor=c1e1c1` }}
+                  source={{ uri: `https://api.dicebear.com/9.x/lorelei/png?seed=${r.avatar}&backgroundColor=fcf0db` }}
                   style={styles.reviewAvatarImage}
                 />
                 <View style={styles.reviewContent}>

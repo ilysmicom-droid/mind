@@ -6,7 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native";
 import {
-  Flame,
+  Gift,
   Calendar,
   Play,
   Moon,
@@ -18,6 +18,7 @@ import { TabBarButton } from "./src/navigation/TabBarButton";
 import type { RootStackParamList, MainTabParamList } from "./src/navigation/types";
 import { LocaleProvider, useLocale } from "./src/i18n/LocaleContext";
 import { SessionProvider } from "./src/context/SessionContext";
+import { NotificationsInboxProvider } from "./src/context/NotificationsInboxContext";
 import HomeScreen from "./src/screens/HomeScreen";
 import ChallengeScreen from "./src/screens/ChallengeScreen";
 import ProgressScreen from "./src/screens/ProgressScreen";
@@ -49,7 +50,7 @@ function MainTabs() {
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarButton: (props) => <TabBarButton {...props} />,
         tabBarStyle: {
-          backgroundColor: "#fff",
+          backgroundColor: colors.backgroundElevated,
           borderTopWidth: 0,
           paddingBottom: 10,
           paddingTop: 6,
@@ -64,11 +65,19 @@ function MainTabs() {
       }}
     >
       <Tab.Screen
+        name="Meditate"
+        component={ChallengeScreen}
+        options={{
+          tabBarLabel: tab.Meditate,
+          tabBarIcon: ({ color, size }) => <Play color={color} size={size} />,
+        }}
+      />
+      <Tab.Screen
         name="Home"
         component={HomeScreen}
         options={{
           tabBarLabel: tab.Home,
-          tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Gift color={color} size={size} />,
         }}
       />
       {/*}
@@ -81,14 +90,6 @@ function MainTabs() {
         }}
       />
       {*/}
-      <Tab.Screen
-        name="Meditate"
-        component={ChallengeScreen}
-        options={{
-          tabBarLabel: tab.Meditate,
-          tabBarIcon: ({ color, size }) => <Play color={color} size={size} />,
-        }}
-      />
       <Tab.Screen
         name="Sleep"
         component={StatsScreen}
@@ -116,6 +117,7 @@ export default function App() {
         <NavigationContainer>
           <SessionProvider>
             <LocaleProvider>
+              <NotificationsInboxProvider>
               <Stack.Navigator
                 initialRouteName="Main"
                 screenOptions={{
@@ -134,6 +136,7 @@ export default function App() {
                 <Stack.Screen name="PolicyDocument" component={PolicyDocumentScreen} />
                 <Stack.Screen name="About" component={AboutScreen} />
               </Stack.Navigator>
+              </NotificationsInboxProvider>
             </LocaleProvider>
           </SessionProvider>
         </NavigationContainer>

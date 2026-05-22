@@ -45,6 +45,10 @@ import { statsStrings } from "../i18n/strings";
 type StatsT = (typeof statsStrings)[AppLocale];
 
 const { width: SCREEN_W } = Dimensions.get("window");
+
+/** 睡眠页强调色 — 与首页暖橙 / 金黄呼应 */
+const sleepBed = colors.accentDark;
+const sleepWake = colors.gold;
 const NOW = new Date();
 const TODAY_STR = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, "0")}-${String(NOW.getDate()).padStart(2, "0")}`;
 
@@ -111,7 +115,7 @@ function SparkleStar({ size, top, left, right, bottom, delay = 0 }: {
         },
       ]}
     >
-      <Star color="#fff" size={size} fill="#FFD700" />
+      <Star color={colors.goldLight} size={size} fill={colors.gold} />
     </Animated.View>
   );
 }
@@ -235,7 +239,7 @@ const wheelStyles = StyleSheet.create({
     right: 0,
     height: 44,
     marginTop: -22,
-    backgroundColor: "rgba(0,0,0,0.05)",
+    backgroundColor: "rgba(255, 140, 0, 0.1)",
     borderRadius: 12,
     zIndex: -1,
   },
@@ -517,10 +521,10 @@ const chartStyles = StyleSheet.create({
   },
   bar: { width: "100%", minHeight: 4 },
   dayLabel: { fontSize: 11, fontWeight: "700", color: colors.mutedForeground, marginTop: 4 },
-  dayLabelToday: { color: colors.luckyPurple, fontWeight: "900" },
+  dayLabelToday: { color: colors.accentDark, fontWeight: "900" },
   todayDot: {
     width: 5, height: 5, borderRadius: 3,
-    backgroundColor: colors.luckyPurple, marginTop: 2,
+    backgroundColor: colors.accentDark, marginTop: 2,
   },
   legend: {
     flexDirection: "row",
@@ -562,7 +566,7 @@ function SleepScoreCard({
   }, [avgDur]);
 
   const metrics = [
-    { icon: <Moon color={colors.luckyPurple} size={14} />, label: t.metricAvgDuration, value: `${avgDur.toFixed(1)}h`, good: avgDur >= 7 },
+    { icon: <Moon color={sleepBed} size={14} />, label: t.metricAvgDuration, value: `${avgDur.toFixed(1)}h`, good: avgDur >= 7 },
     { icon: <Activity color={colors.luckyRed} size={14} />, label: t.metricWeekRecords, value: t.metricDaysCount.replace("{n}", String(allSleep.length)), good: allSleep.length >= 5 },
     { icon: <Battery color={colors.msSuccess} size={14} />, label: t.metricRecommended, value: "7-9h", good: true },
   ];
@@ -690,8 +694,8 @@ function TodaySleepCard({
   return (
     <View style={todayStyles.root}>
       <View style={todayStyles.header}>
-        <View style={[todayStyles.headerIconWrap, { backgroundColor: colors.luckyPurple + "18" }]}>
-          <Sun color={colors.luckyPurple} size={18} />
+        <View style={[todayStyles.headerIconWrap, { backgroundColor: sleepWake + "22" }]}>
+          <Sun color={sleepWake} size={18} />
         </View>
         <Text style={todayStyles.title}>{t.todaySleepTitle}</Text>
         <View style={[todayStyles.durBadge, { backgroundColor: durColor + "18", borderColor: durColor }]}>
@@ -702,11 +706,11 @@ function TodaySleepCard({
       <View style={todayStyles.row}>
         {/* Bed time */}
         <Pressable style={todayStyles.timeBlock} onPress={() => setBedPickerOpen(true)}>
-          <View style={[todayStyles.timeIconWrap, { backgroundColor: colors.luckyPurple + "18" }]}>
-            <Moon color={colors.luckyPurple} size={16} />
+          <View style={[todayStyles.timeIconWrap, { backgroundColor: sleepBed + "18" }]}>
+            <Moon color={sleepBed} size={16} />
           </View>
           <Text style={todayStyles.timeLabel}>{t.sleepBedLabel}</Text>
-          <Text style={[todayStyles.timeValue, { color: colors.luckyPurple }]}>{formatClockLabel(bedTime, locale)}</Text>
+          <Text style={[todayStyles.timeValue, { color: sleepBed }]}>{formatClockLabel(bedTime, locale)}</Text>
         </Pressable>
 
         <View style={todayStyles.arrow}>
@@ -742,7 +746,7 @@ function TodaySleepCard({
         value={bedTime}
         onChange={setBed}
         onClose={() => setBedPickerOpen(false)}
-        accentColor={colors.luckyPurple}
+        accentColor={sleepBed}
         locale={locale}
         cancelLabel={t.pickerCancel}
         confirmLabel={t.pickerConfirm}
@@ -813,20 +817,20 @@ const todayStyles = StyleSheet.create({
 // ── Sleep tips ───────────────────────────────────────────────────────────────
 
 const SLEEP_TIPS_ZH = [
-  { icon: <Moon color={colors.luckyPurple} size={16} />, text: "固定作息时间，每天同一时间入睡和起床" },
-  { icon: <Brain color={colors.luckyRed} size={16} />, text: "睡前冥想10分钟，有效提升睡眠深度" },
+  { icon: <Moon color={sleepBed} size={16} />, text: "固定作息时间，每天同一时间入睡和起床" },
+  { icon: <Brain color={colors.msDanger} size={16} />, text: "睡前冥想10分钟，有效提升睡眠深度" },
   { icon: <Eye color={colors.luckyOrange} size={16} />, text: "睡前30分钟远离手机屏幕，蓝光影响入睡" },
-  { icon: <Droplets color={colors.msViolet} size={16} />, text: "保持卧室温度在18-22°C，最适合睡眠" },
-  { icon: <Wind color={colors.msSuccess} size={16} />, text: "腹式呼吸4-7-8法则：吸气4秒，屏息7秒，呼气8秒" },
+  { icon: <Droplets color={colors.goldDark} size={16} />, text: "保持卧室温度在18-22°C，最适合睡眠" },
+  { icon: <Wind color={colors.primary} size={16} />, text: "腹式呼吸4-7-8法则：吸气4秒，屏息7秒，呼气8秒" },
   { icon: <Activity color={colors.gold} size={16} />, text: "白天适量运动，但避免睡前2小时剧烈运动" },
 ];
 
 const SLEEP_TIPS_EN = [
-  { icon: <Moon color={colors.luckyPurple} size={16} />, text: "Keep a consistent sleep schedule daily" },
-  { icon: <Brain color={colors.luckyRed} size={16} />, text: "10-min meditation before bed deepens rest" },
+  { icon: <Moon color={sleepBed} size={16} />, text: "Keep a consistent sleep schedule daily" },
+  { icon: <Brain color={colors.msDanger} size={16} />, text: "10-min meditation before bed deepens rest" },
   { icon: <Eye color={colors.luckyOrange} size={16} />, text: "Avoid screens 30 min before sleep" },
-  { icon: <Droplets color={colors.msViolet} size={16} />, text: "Keep bedroom temp between 18-22°C" },
-  { icon: <Wind color={colors.msSuccess} size={16} />, text: "4-7-8 breathing: inhale 4s, hold 7s, exhale 8s" },
+  { icon: <Droplets color={colors.goldDark} size={16} />, text: "Keep bedroom temp between 18-22°C" },
+  { icon: <Wind color={colors.primary} size={16} />, text: "4-7-8 breathing: inhale 4s, hold 7s, exhale 8s" },
   { icon: <Activity color={colors.gold} size={16} />, text: "Exercise regularly, but not within 2h of bed" },
 ];
 
@@ -836,8 +840,8 @@ function SleepTipsCard({ tipsTitle, isZh }: { tipsTitle: string; isZh: boolean }
   return (
     <View style={tipsStyles.root}>
       <View style={tipsStyles.header}>
-        <View style={[tipsStyles.headerIconWrap, { backgroundColor: colors.luckyOrange + "18" }]}>
-          <Star color={colors.luckyOrange} size={16} />
+        <View style={[tipsStyles.headerIconWrap, { backgroundColor: colors.gold + "22" }]}>
+          <Star color={colors.goldDark} size={16} fill={colors.goldLight} />
         </View>
         <Text style={tipsStyles.title}>{tipsTitle}</Text>
       </View>
@@ -877,7 +881,7 @@ const tipsStyles = StyleSheet.create({
   tipRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   tipIcon: {
     width: 32, height: 32, borderRadius: 9,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.accentLight,
     alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
@@ -958,7 +962,7 @@ export default function StatsScreen() {
   if (!loaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <LinearGradient colors={["#1a1040", "#2d1b69", "#4a2c9a"]} style={{ flex: 1 }} />
+        <LinearGradient colors={[...gradients.calm]} style={{ flex: 1 }} />
       </View>
     );
   }
@@ -980,7 +984,7 @@ export default function StatsScreen() {
       >
         {/* ── HERO SECTION ── */}
         <LinearGradient
-          colors={["#1a1040", "#2d1b69", "#4a2c9a", "#6b3fa0"]}
+          colors={[...gradients.calmDeep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={heroStyles.gradient}
@@ -988,18 +992,16 @@ export default function StatsScreen() {
           <View style={heroStyles.decorCircle1} />
           <View style={heroStyles.decorCircle2} />
 
-          {/* Header */}
           <View style={heroStyles.headerRow}>
             <View style={heroStyles.appTag}>
-              <Moon color="#fff" size={12} />
-              <Text style={heroStyles.appTagText}>Sleep Optimization</Text>
+              <Moon color={colors.accentDark} size={12} />
+              <Text style={heroStyles.appTagText}>{isZh ? "睡眠助手" : "Sleep Care"}</Text>
             </View>
           </View>
 
-          {/* Big sleep score */}
           <View style={heroStyles.sleepHero}>
             <View style={heroStyles.sleepIconWrap}>
-              <Moon color="#fff" size={32} />
+              <Moon color={colors.accentDark} size={32} fill={colors.goldLight} />
             </View>
             <Text style={heroStyles.sleepTitle}>{t.sleepHeroTitle}</Text>
             <Text style={heroStyles.sleepSub}>{t.sleepHeroSub}</Text>
@@ -1010,7 +1012,7 @@ export default function StatsScreen() {
         <View style={bodyStyles.body}>
           {/* Today's sleep input */}
           <View style={bodyStyles.sectionLabel}>
-            <View style={[bodyStyles.sectionDot, { backgroundColor: colors.luckyPurple }]} />
+            <View style={[bodyStyles.sectionDot, { backgroundColor: sleepBed }]} />
             <Text style={bodyStyles.sectionLabelText}>{t.sectionLogToday}</Text>
           </View>
           <TodaySleepCard
@@ -1036,7 +1038,7 @@ export default function StatsScreen() {
 
           {/* Sleep quality score */}
           <View style={[bodyStyles.sectionLabel, { marginTop: 20 }]}>
-            <View style={[bodyStyles.sectionDot, { backgroundColor: colors.msSuccess }]} />
+            <View style={[bodyStyles.sectionDot, { backgroundColor: colors.primary }]} />
             <Text style={bodyStyles.sectionLabelText}>{t.sectionSleepScore}</Text>
           </View>
           <SleepScoreCard
@@ -1077,20 +1079,22 @@ const heroStyles = StyleSheet.create({
     overflow: "hidden",
     paddingTop: 52,
     paddingBottom: 32,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.goldLight,
   },
   decorCircle1: {
     position: "absolute",
     top: -80, right: -80,
     width: 240, height: 240,
     borderRadius: 120,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "rgba(255, 255, 255, 0.35)",
   },
   decorCircle2: {
     position: "absolute",
     bottom: -60, left: -60,
     width: 200, height: 200,
     borderRadius: 100,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: "rgba(255, 201, 66, 0.2)",
   },
   headerRow: {
     paddingHorizontal: 20,
@@ -1100,10 +1104,12 @@ const heroStyles = StyleSheet.create({
   },
   appTag: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: "rgba(255, 255, 255, 0.75)",
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.goldLight,
   },
-  appTagText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  appTagText: { color: colors.accentDark, fontSize: 12, fontWeight: "800" },
   sleepHero: {
     alignItems: "center",
     paddingHorizontal: 20,
@@ -1111,21 +1117,23 @@ const heroStyles = StyleSheet.create({
   },
   sleepIconWrap: {
     width: 72, height: 72, borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: "rgba(255, 255, 255, 0.85)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.3)",
+    borderWidth: 2, borderColor: colors.gold,
     marginBottom: 4,
+    shadowColor: colors.goldDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 3,
   },
   sleepTitle: {
     fontSize: 28, fontWeight: "900",
-    color: "#fff",
-    textShadowColor: "rgba(0,0,0,0.3)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    color: colors.foreground,
   },
   sleepSub: {
     fontSize: 13, fontWeight: "600",
-    color: "rgba(255,255,255,0.75)",
+    color: colors.mutedForeground,
     textAlign: "center",
     lineHeight: 20,
     paddingHorizontal: 16,
@@ -1139,7 +1147,7 @@ const bodyStyles = StyleSheet.create({
   },
   sectionDot: {
     width: 8, height: 8, borderRadius: 4,
-    backgroundColor: colors.luckyPurple,
+    backgroundColor: colors.accentDark,
   },
   sectionLabelText: {
     fontSize: 15, fontWeight: "800", color: colors.foreground,

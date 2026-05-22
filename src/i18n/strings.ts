@@ -2,14 +2,14 @@ export type AppLocale = "en" | "zh";
 
 export const tabStrings = {
   en: {
-    Home: "Home",
+    Home: "Rewards",
     Progress: "Progress",
     Meditate: "Meditate",
     Stats: "Sleep",
     Profile: "Profile",
   },
   zh: {
-    Home: "首页",
+    Home: "奖励",
     Progress: "进度",
     Meditate: "冥想",
     Stats: "睡眠",
@@ -434,6 +434,7 @@ export const profileStrings = {
     cacheClearMessage:
       "This clears temporary files, thumbnails, and non-essential local cache. Your account, streaks, and challenge progress will not be removed.",
     cacheClearBtn: "Clear cache",
+    cacheSizeZero: "0 MB",
     cacheClearDoneTitle: "Cache cleared",
     cacheClearDoneBody: "Temporary cache has been released. You can continue using the app as usual.",
     aboutSubtitle: "Mindfulness · discipline · rewards",
@@ -519,6 +520,7 @@ export const profileStrings = {
     cacheClearMessage:
       "将清理应用产生的临时文件、缩略图等非必要本地缓存，不会删除您的账号、连续打卡与挑战进度。",
     cacheClearBtn: "立即清理",
+    cacheSizeZero: "0 MB",
     cacheClearDoneTitle: "清理完成",
     cacheClearDoneBody: "临时缓存已释放，可继续使用应用。",
     aboutSubtitle: "正念 · 自律 · 成长",
@@ -538,25 +540,30 @@ export const extraScreensStrings = {
   en: {
     notifications: {
       title: "Notifications",
-      subtitle: "Streaks, reminders and rewards",
-      footerNote: "Turn on notifications so you never miss a streak.",
+      subtitle: "Reminders, insights and highlights",
+      footerNote: "Sample inbox for the demo build — real push alerts ship later.",
       markAll: "Mark all as read",
       markAllDone: "All notifications marked as read (demo).",
       items: [
         {
-          title: "Streak reminder",
-          body: "Finish today's session before midnight to keep your 13-day streak.",
-          time: "2h ago",
+          title: "Focus window closing",
+          body: "Your quiet window ends at 11:00 PM. A 10-minute session today keeps the challenge on track.",
+          time: "Just now",
         },
         {
-          title: "Phase milestone",
-          body: "You're halfway through Phase 2. Focus checks are on.",
-          time: "Yesterday",
+          title: "Sleep log streak",
+          body: "Five nights logged in a row. Steady bedtimes unlock extra check-ins in eligible weeks.",
+          time: "8h ago",
         },
         {
-          title: "Reward progress",
-          body: "You're close to the next reward badge — one more solid week.",
-          time: "Mon",
+          title: "Weekly recap",
+          body: "You finished 6 of 7 planned sessions. Open Progress to compare pace with last week.",
+          time: "Fri",
+        },
+        {
+          title: "Community spotlight",
+          body: "“Phone-down evenings” is trending — swap late scrolling for a short wind-down routine.",
+          time: "May 12",
         },
       ],
     },
@@ -604,25 +611,30 @@ export const extraScreensStrings = {
   zh: {
     notifications: {
       title: "通知",
-      subtitle: "连续打卡、提醒与奖励",
-      footerNote: "开启通知，好运不迷路~",
+      subtitle: "提醒、周小结与社区精选",
+      footerNote: "以下为演示收件箱，正式版将支持真实推送。",
       markAll: "全部标为已读",
       markAllDone: "已将所有通知标为已读（演示）。",
       items: [
         {
-          title: "连续打卡提醒",
-          body: "请在今晚前完成今日练习，以保持 13 天连续记录。",
-          time: "2 小时前",
+          title: "专注时段将结束",
+          body: "今日安静窗口将于 23:00 关闭，完成一次 10 分钟练习即可保持挑战进度。",
+          time: "刚刚",
         },
         {
-          title: "阶段进度",
-          body: "Phase 2 已过半，专注检测仍在生效。",
-          time: "昨天",
+          title: "睡眠记录连续",
+          body: "已连续 5 晚记录睡眠；在符合条件的周期内，规律作息可带来额外打卡机会。",
+          time: "8 小时前",
         },
         {
-          title: "奖励进度",
-          body: "距离下一枚奖励徽章很近，再坚持一周看看。",
-          time: "周一",
+          title: "本周练习小结",
+          body: "本周计划 7 次，已完成 6 次。打开「进度」可与上周节奏对比。",
+          time: "周五",
+        },
+        {
+          title: "社区热门",
+          body: "「放下手机的夜晚」话题升温：用简短放松流程替代睡前刷屏。",
+          time: "5 月 12 日",
         },
       ],
     },

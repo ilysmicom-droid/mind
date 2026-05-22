@@ -4,12 +4,12 @@
     "slug": "mindstake-android",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/logo_dog.png",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1A2C8A"
+      "image": "./assets/app_star.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#FFF8E8"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -17,7 +17,7 @@
     "android": {
       "package": "com.mindstake.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/logo_dog.png",
         "backgroundColor": "#1A2C8A"
       },
       "edgeToEdgeEnabled": true

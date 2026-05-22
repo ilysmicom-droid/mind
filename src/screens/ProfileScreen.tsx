@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { View, Text, Pressable, StyleSheet, ScrollView, Alert } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -26,6 +26,11 @@ import { useLocale } from "../i18n/LocaleContext";
 import { authStrings } from "../i18n/strings";
 import { useSession } from "../context/SessionContext";
 import type { MainTabParamList, PolicyDocumentKind, RootStackParamList } from "../navigation/types";
+
+function randomFakeCacheLabel(): string {
+  const mb = Math.random() * 140 + 16;
+  return `${mb.toFixed(1)} MB`;
+}
 
 export default function ProfileScreen() {
   const { locale, toggleLocale, profile: t } = useLocale();
@@ -63,13 +68,33 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const cacheRegenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [fakeCacheSize, setFakeCacheSize] = useState(randomFakeCacheLabel);
+
+  useEffect(() => {
+    return () => {
+      if (cacheRegenTimerRef.current) clearTimeout(cacheRegenTimerRef.current);
+    };
+  }, []);
+
+  const scheduleFakeCacheRegen = () => {
+    if (cacheRegenTimerRef.current) clearTimeout(cacheRegenTimerRef.current);
+    const delay = 2000 + Math.random() * 5000;
+    cacheRegenTimerRef.current = setTimeout(() => {
+      setFakeCacheSize(randomFakeCacheLabel());
+      cacheRegenTimerRef.current = null;
+    }, delay);
+  };
+
   const confirmClearCache = () => {
     Alert.alert(t.cacheClearTitle, t.cacheClearMessage, [
       { text: t.cancel, style: "cancel" },
       {
         text: t.cacheClearBtn,
         onPress: () => {
+          setFakeCacheSize(t.cacheSizeZero);
           Alert.alert(t.cacheClearDoneTitle, t.cacheClearDoneBody);
+          scheduleFakeCacheRegen();
         },
       },
     ]);
@@ -272,6 +297,7 @@ export default function ProfileScreen() {
               icon={<Trash2 color={colors.primary} size={20} />}
               iconBg={colors.msDangerLight}
               title={t.rowClearCache}
+              trailing={<Text style={styles.menuCacheMeta}>{fakeCacheSize}</Text>}
               onPress={confirmClearCache}
             />
             <MenuRow
@@ -349,12 +375,14 @@ function MenuRow({
   title,
   onPress,
   isLast,
+  trailing,
 }: {
   icon: ReactNode;
   iconBg: string;
   title: string;
   onPress: () => void;
   isLast?: boolean;
+  trailing?: ReactNode;
 }) {
   return (
     <Pressable
@@ -367,6 +395,7 @@ function MenuRow({
     >
       <View style={[styles.menuIconWrap, { backgroundColor: iconBg }]}>{icon}</View>
       <Text style={styles.menuTitle}>{title}</Text>
+      {trailing}
       <ChevronRight color={colors.gold} size={20} />
     </Pressable>
   );
@@ -604,6 +633,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   menuTitle: { flex: 1, color: colors.foreground, fontSize: 15, fontWeight: "700" },
+  menuCacheMeta: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: colors.mutedForeground,
+    marginRight: 2,
+    minWidth: 56,
+    textAlign: "right",
+  },
   clearDataBtn: { marginTop: 8, alignItems: "center" },
   clearDataBtnText: { color: colors.mutedForeground, fontSize: 12, fontWeight: "500" },
   versionPress: { alignItems: "center", paddingVertical: 10 },

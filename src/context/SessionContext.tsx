@@ -69,6 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     lastCheckInDay: 0,
     checkIns: [],
     makeUpCards: 0,
+    iconPurchasedMakeUpCards: 0,
   });
 
   const hydrate = useCallback(async () => {
@@ -118,7 +119,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(u);
     setIsVIPState(false);
     setIsParticipantState(false);
-    setChallengeProgressState({ currentDay: 1, lastCheckInDay: 0, checkIns: [], makeUpCards: 0 });
+    setChallengeProgressState({
+      currentDay: 1,
+      lastCheckInDay: 0,
+      checkIns: [],
+      makeUpCards: 0,
+      iconPurchasedMakeUpCards: 0,
+    });
   }, [persistUser]);
 
   const login = useCallback(
@@ -196,7 +203,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setIsVIPState(false);
     setIsParticipantState(false);
-    setChallengeProgressState({ currentDay: 1, lastCheckInDay: 0, checkIns: [], makeUpCards: 0 });
+    setChallengeProgressState({
+      currentDay: 1,
+      lastCheckInDay: 0,
+      checkIns: [],
+      makeUpCards: 0,
+      iconPurchasedMakeUpCards: 0,
+    });
   }, [user, persistUser]);
 
   const setVIP = useCallback(async (value: boolean) => {
@@ -222,7 +235,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(guestUser);
     setIsVIPState(false);
     setIsParticipantState(false);
-    setChallengeProgressState({ currentDay: 1, lastCheckInDay: 0, checkIns: [], makeUpCards: 0 });
+    setChallengeProgressState({
+      currentDay: 1,
+      lastCheckInDay: 0,
+      checkIns: [],
+      makeUpCards: 0,
+      iconPurchasedMakeUpCards: 0,
+    });
   }, [persistUser]);
 
   const value = useMemo<SessionContextValue>(

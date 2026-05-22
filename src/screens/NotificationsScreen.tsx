@@ -7,11 +7,13 @@ import { colors } from "../theme/colors";
 import { GradientStackHeader } from "../components/GradientStackHeader";
 import { useLocale } from "../i18n/LocaleContext";
 import { extraScreensStrings } from "../i18n/strings";
+import { useNotificationsInbox } from "../context/NotificationsInboxContext";
 
 export default function NotificationsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { locale } = useLocale();
   const t = extraScreensStrings[locale].notifications;
+  const { isItemRead, markItemRead, markAllRead } = useNotificationsInbox();
 
   return (
     <View style={styles.root}>
@@ -25,27 +27,39 @@ export default function NotificationsScreen() {
         {/* 全部已读按钮 */}
         <Pressable
           style={({ pressed }) => [styles.markAll, pressed && { opacity: 0.92 }]}
-          onPress={() => Alert.alert(t.markAll, t.markAllDone)}
+          onPress={() => {
+            markAllRead();
+            Alert.alert(t.markAll, t.markAllDone);
+          }}
         >
           <CheckCircle color={colors.gold} size={16} />
           <Text style={styles.markAllText}>{t.markAll}</Text>
         </Pressable>
 
         {/* 通知列表 */}
-        {t.items.map((item, i) => (
-          <View key={i} style={styles.card}>
-            <View style={styles.cardIcon}>
-              <Bell color="#fff" size={18} />
-            </View>
-            <View style={styles.cardBody}>
-              <View style={styles.cardTop}>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.cardTime}>{item.time}</Text>
+        {t.items.map((item, i) => {
+          const read = isItemRead(i);
+          return (
+            <Pressable
+              key={i}
+              onPress={() => markItemRead(i)}
+              style={({ pressed }) => [pressed && { opacity: 0.96 }]}
+            >
+              <View style={[styles.card, read && styles.cardRead]}>
+                <View style={[styles.cardIcon, read && styles.cardIconRead]}>
+                  <Bell color="#fff" size={18} />
+                </View>
+                <View style={styles.cardBody}>
+                  <View style={styles.cardTop}>
+                    <Text style={styles.cardTitle}>{item.title}</Text>
+                    <Text style={styles.cardTime}>{item.time}</Text>
+                  </View>
+                  <Text style={styles.cardBodyText}>{item.body}</Text>
+                </View>
               </View>
-              <Text style={styles.cardBodyText}>{item.body}</Text>
-            </View>
-          </View>
-        ))}
+            </Pressable>
+          );
+        })}
         
         {/* 底部提示 */}
         <View style={styles.footer}>
@@ -85,6 +99,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.goldLight,
   },
+  cardRead: {
+    opacity: 0.62,
+    borderColor: "rgba(212, 175, 55, 0.35)",
+  },
   cardIcon: {
     width: 44,
     height: 44,
@@ -92,6 +110,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
     alignItems: "center",
     justifyContent: "center",
+  },
+  cardIconRead: {
+    backgroundColor: colors.mutedForeground,
   },
   cardBody: { flex: 1 },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },

@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   SLEEP_RECORDS: "sleep_records",
   CHALLENGE_PROGRESS: "challenge_progress",
   APP_LOCALE: "app_locale",
+  /** JSON number[]: demo notification rows marked read (by index). */
+  NOTIFICATIONS_READ_INDICES: "notifications_read_indices",
 } as const;
 
 /** Keys read/written by SessionContext (user blob + flags). */
@@ -23,7 +25,10 @@ export type ChallengeProgress = {
   currentDay: number;
   lastCheckInDay: number;
   checkIns: string[];
+  /** Total make-up cards owned (package + icon purchases). */
   makeUpCards: number;
+  /** Cards bought via the floating icon only; capped at 3 per challenge. */
+  iconPurchasedMakeUpCards: number;
 };
 
 const DEFAULT_CHALLENGE_PROGRESS: ChallengeProgress = {
@@ -31,6 +36,7 @@ const DEFAULT_CHALLENGE_PROGRESS: ChallengeProgress = {
   lastCheckInDay: 0,
   checkIns: [],
   makeUpCards: 0,
+  iconPurchasedMakeUpCards: 0,
 };
 
 // JS-only in-memory fallback for environments where AsyncStorage native module is unavailable
@@ -152,6 +158,10 @@ export const storage = {
             : DEFAULT_CHALLENGE_PROGRESS.lastCheckInDay,
         checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : DEFAULT_CHALLENGE_PROGRESS.checkIns,
         makeUpCards: typeof parsed.makeUpCards === "number" ? parsed.makeUpCards : DEFAULT_CHALLENGE_PROGRESS.makeUpCards,
+        iconPurchasedMakeUpCards:
+          typeof parsed.iconPurchasedMakeUpCards === "number"
+            ? parsed.iconPurchasedMakeUpCards
+            : DEFAULT_CHALLENGE_PROGRESS.iconPurchasedMakeUpCards,
       };
     } catch {
       return { ...DEFAULT_CHALLENGE_PROGRESS };
@@ -175,6 +185,7 @@ export const storage = {
     await this.setItem(SESSION_STORAGE_KEYS.USER_JSON, "");
     await this.setItem(SESSION_STORAGE_KEYS.IS_VIP, "false");
     await this.setItem(SESSION_STORAGE_KEYS.IS_PARTICIPANT, "false");
+    await this.setItem(STORAGE_KEYS.NOTIFICATIONS_READ_INDICES, "[]");
     await this.resetProgressForNewSession();
   },
 };

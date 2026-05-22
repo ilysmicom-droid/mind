@@ -27,64 +27,53 @@ export const type = {
   display: { fontSize: 22, fontWeight: "800" as const },
 };
 
-/** 喜气洋洋渐变色系 - 拼多多风格 */
+/** 暖色渐变 — 与首页奶油 / 金黄呼应 */
 export const gradients = {
-  // 主英雄渐变 - 红红火火
   hero: [colors.heroStart, colors.heroMid, colors.heroEnd] as const,
-  
-  // 顶部装饰渐变 - 金光闪闪
-  heroStrip: ["#FF6B6B", "#FF8E53", "#FFB347", "#FFD93D"] as const,
-  
-  // 主按钮渐变 - 红彤彤
+
+  heroStrip: ["#FFC942", "#FFBA5C", "#FF9A3C", "#FF8000"] as const,
+
   primary: [colors.primary, colors.luckyOrange] as const,
-  
-  // 金币渐变 - 金灿灿
+
   gold: [colors.gold, colors.goldLight, colors.goldDark] as const,
-  
-  // 紫色渐变 - 紫气东来
-  orb: [colors.luckyPink, colors.luckyPurple, colors.primary] as const,
-  
-  // 进度条渐变 - 彩虹渐变
+
+  orb: [colors.luckyPink, colors.luckyOrange, colors.gold] as const,
+
   barFill: [colors.luckyOrange, colors.gold, colors.msSuccess] as const,
-  
-  // 布灵布灵闪光
+
   shimmer: ["transparent", "rgba(255,255,255,0.6)", "transparent"] as const,
-  shimmerGold: ["rgba(255,215,0,0)", "rgba(255,215,0,0.5)", "rgba(255,215,0,0)"] as const,
-  
-  // 庆祝渐变
+  shimmerGold: ["rgba(255,201,66,0)", "rgba(255,201,66,0.5)", "rgba(255,201,66,0)"] as const,
+
   celebration: [colors.luckyPink, colors.luckyOrange, colors.gold] as const,
-  
-  // 卡片渐变
-  cardTop: ["#FFFFFF", "#FFF9F0"] as const,
-  
-  // 成功渐变
+
+  cardTop: ["#FFFFFF", "#FCF0DB"] as const,
+
   success: [colors.msSuccess, "#66BB6A"] as const,
 
-  // 冥想Tab - 宁静薄荷渐变
-  calm: ["#E8F5F0", "#C7F0E4", "#A8E8D8"] as const,
-  calmDeep: [colors.mint, colors.mintDark, colors.skyDeep] as const,
+  // 冥想 Tab — 奶油金黄渐变（非薄荷）
+  calm: ["#FCF0DB", "#FFF3D6", "#FFE8B8"] as const,
+  calmDeep: [colors.accent, colors.accentDark, colors.goldDark] as const,
 };
 
 export const shadows = {
   tabBar: {
-    shadowColor: colors.gold,
+    shadowColor: colors.goldDark,
     shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 12,
     elevation: 8,
   },
-  /** 卡片金色阴影 - 布灵效果 */
   cardGlow: {
     shadowColor: colors.gold,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 4,
   },
   cardLift: {
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 12,
     elevation: 3,
   },
@@ -95,19 +84,17 @@ export const shadows = {
     shadowRadius: 8,
     elevation: 2,
   },
-  /** CTA按钮金光效果 */
   ctaGlow: {
     shadowColor: colors.gold,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 6,
   },
-  /** 红色喜庆阴影 */
   redGlow: {
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 5,
   },
